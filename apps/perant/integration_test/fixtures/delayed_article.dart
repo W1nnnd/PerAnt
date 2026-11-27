@@ -2,10 +2,11 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'browser_form_page.dart';
+
 const articlePlaceholder = '正文正在发布，请稍候。';
 
-/// Serves one article whose URL and title stay fixed while its body changes.
-/// The caller controls when the final paragraph becomes available.
+/// Serves the delayed article and the form used by the native browser tests.
 Future<HttpServer> serveDelayedArticle({
   required Future<String> Function() loadParagraph,
   void Function()? onRendered,
@@ -36,6 +37,12 @@ window.addEventListener('load', async () => {
           response.write(await loadParagraph());
         case ('POST', '/rendered'):
           onRendered?.call();
+          response.statusCode = HttpStatus.noContent;
+        case ('GET', '/form'):
+          response.headers.contentType = ContentType.html;
+          response.write(browserFormPage('manual'));
+        case ('POST', '/events'):
+          await request.drain<void>();
           response.statusCode = HttpStatus.noContent;
         default:
           response.statusCode = HttpStatus.notFound;
@@ -82,4 +89,5 @@ Future<void> main() async {
   );
   stdout.writeln('adb reverse tcp:${server.port} tcp:${server.port}');
   stdout.writeln('http://127.0.0.1:${server.port}/article');
+  stdout.writeln('http://127.0.0.1:${server.port}/form');
 }
