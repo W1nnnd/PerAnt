@@ -818,10 +818,7 @@ void main() {
             encoded,
             contains('integer pixels measured from its top-left'),
           );
-          expect(
-            encoded.contains('a ruler PerAnt drew every 100 pixels'),
-            spacing != null,
-          );
+          expect(encoded.contains('every 100 pixels'), spacing != null);
           // The real screen, not the ruled copy, stays the owned observation.
           expect(controller.tasks.single.status, TaskStatus.completed);
         }

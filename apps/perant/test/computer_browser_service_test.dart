@@ -103,7 +103,10 @@ void main() {
     () async {
       service.takeModelControl();
       await service.open(url: 'https://example.org/', fromModel: true);
+      expect(calls.last.arguments, containsPair('width', 1000));
+      expect(calls.last.arguments, containsPair('height', 1000));
       final observation = await service.observe();
+      expect(observation.frame.textInputFocused, isNull);
       await service.perform(
         observationId: observation.id,
         action: 'tap',

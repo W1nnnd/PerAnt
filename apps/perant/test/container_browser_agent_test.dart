@@ -85,6 +85,7 @@ final class _Browser implements ContainerBrowserAgent {
       height: 1,
       png: frameOverride ?? _png,
       capturedAt: DateTime.now(),
+      textInputFocused: inputs > 0,
       loading: pageLoading,
       error: pageError,
       scrollTop: scrollTop,
@@ -340,6 +341,12 @@ void main() {
         // The input receipt carries its own follow-up observation, so the
         // scripted second capture is the third one taken.
         expect(browser.captures, 3);
+        final observations = controller.state.containerActions
+            .where(
+              (a) => a.tool == 'browser_capture' || a.tool == 'browser_action',
+            )
+            .map((a) => jsonDecode(a.output!)['text_input_focused']);
+        expect(observations, [false, true, true]);
         expect(jsonEncode(payloads[3]), contains('随附约一秒后的新画面'));
         expect(browser.running, isTrue);
         expect(browser.modelHasControl, isFalse);
@@ -459,6 +466,10 @@ void main() {
         expect(browser.inputs, 0);
         expect(browser.running, isTrue);
         expect(controller.tasks.single.status, TaskStatus.completed);
+        expect(
+          controller.tasks.single.statusDetail,
+          '已保存 1 份网页摘录，向浏览器发送文字 0 次。',
+        );
         final inputKey = protocol == ApiProtocol.responses
             ? 'input'
             : 'messages';

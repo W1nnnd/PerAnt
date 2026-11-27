@@ -115,11 +115,10 @@ final class ComputerBrowserService extends ChangeNotifier {
     }
   }
 
-  /// Page size while no viewer is attached. Height matters more than width:
-  /// at phone pixel density the former 1024×640 landscape frame showed only a
-  /// few lines of a page per screenshot.
+  /// A square hidden viewport keeps pixel positions aligned with the 0–999
+  /// coordinates used by some vision models. A visible viewer uses its own size.
   static const hiddenWidth = 1000;
-  static const hiddenHeight = 1200;
+  static const hiddenHeight = hiddenWidth;
 
   Future<void> open({String url = 'about:blank', bool fromModel = false}) {
     final generation = _generation;

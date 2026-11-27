@@ -311,6 +311,7 @@ void main() {
       );
       _hidden((await bridge.state(id))!);
       final before = await _save('HIDDEN_BEFORE', shot, pages);
+      expect(shot.frame.textInputFocused, isFalse);
       final field = shot.area(19, 91, 187);
       expect(field.pixels, greaterThan(1000));
       await bridge.action(
@@ -324,6 +325,7 @@ void main() {
       );
       shot = await _shot(bridge, id);
       final typed = 'NATIVE_BROWSER_' + pages.nonce;
+      expect(shot.frame.textInputFocused, isTrue);
       await bridge.action(
         id,
         action: 'text',
@@ -359,6 +361,7 @@ void main() {
         (shot) => shot.area(42, 203, 149).pixels > 30000,
       );
       final after = await _save('HIDDEN_JS_RESULT', computed, pages);
+      expect(computed.frame.textInputFocused, isFalse);
       _hidden((await bridge.state(id))!);
       _record(report, 'real-js-hidden-input-and-capture', {
         'provider': computed.frame.state.provider,

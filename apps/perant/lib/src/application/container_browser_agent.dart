@@ -41,6 +41,7 @@ final class ContainerBrowserObservation {
     required this.capturedAt,
     this.loading = false,
     this.error = '',
+    this.textInputFocused,
     this.scrollTop = 0,
     this.pageHeight = 0,
   });
@@ -55,6 +56,7 @@ final class ContainerBrowserObservation {
   final DateTime capturedAt;
   final bool loading;
   final String error;
+  final bool? textInputFocused;
 
   /// Position of this screenshot in the page and the page's full height, in
   /// screenshot pixels. [pageHeight] is 0 when unknown.
@@ -103,6 +105,7 @@ final class SharedContainerBrowserAgent implements ContainerBrowserAgent {
       capturedAt: observation.capturedAt,
       loading: frame.state.loading,
       error: frame.state.error,
+      textInputFocused: frame.textInputFocused,
       scrollTop: (frame.state.scrollY * scale).round(),
       pageHeight: (frame.state.pageHeight * scale).round(),
     );

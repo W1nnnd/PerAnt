@@ -107,19 +107,23 @@ final class ComputerBrowserFrame {
     required this.png,
     required this.width,
     required this.height,
+    this.textInputFocused,
   });
 
   final ComputerBrowserState state;
   final Uint8List png;
   final int width;
   final int height;
+  final bool? textInputFocused;
 
   factory ComputerBrowserFrame.fromMap(Map<Object?, Object?> map) {
     final state = ComputerBrowserState.fromMap(_map(map['state']));
     final png = map['png'];
     final width = map['width'];
     final height = map['height'];
+    final focus = map['textInputFocused'];
     if (png is! Uint8List ||
+        (focus != null && focus is! bool) ||
         width is! int ||
         height is! int ||
         width > state.width ||
@@ -148,6 +152,7 @@ final class ComputerBrowserFrame {
       png: png,
       width: width,
       height: height,
+      textInputFocused: focus as bool?,
     );
   }
 }

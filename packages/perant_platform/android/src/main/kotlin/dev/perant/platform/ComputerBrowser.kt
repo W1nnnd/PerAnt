@@ -676,8 +676,16 @@ internal class ComputerBrowserRuntime(context: Context) : MethodChannel.MethodCa
                     }
                 } finally { bitmap.recycle() }
                 val encoded = png ?: throw ComputerBrowserFailure("capture_failed", "浏览器截图超过大小限制。")
-                finish(current, pending) { pending.success(mapOf("state" to current.state(), "png" to encoded,
-                    "width" to width, "height" to height)) }
+                val frame = mapOf("state" to current.state(), "png" to encoded, "width" to width, "height" to height)
+                val revision = current.revision
+                // Observe only the focused element's editability, never its value.
+                current.view.evaluateJavascript("document.activeElement?.matches(':read-write')") { focus ->
+                    val editable = focus?.toBooleanStrictOrNull()
+                    finish(current, pending) {
+                        pending.success(if (editable != null && current.revision == revision)
+                            frame + ("textInputFocused" to editable) else frame)
+                    }
+                }
             }
         } catch (error: Exception) { finish(current, pending) { fail(result, error); pending.done = true } }
     }

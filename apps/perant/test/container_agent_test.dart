@@ -788,6 +788,9 @@ void main() {
         native,
         MockClient((request) async {
           final body = jsonDecode(request.body) as Map;
+          final system = (body['messages'] as List).first['content'] as String;
+          expect(system, contains('text_input_focused'));
+          expect(system, isNot(contains('Xfce')));
           final names = (body['tools'] as List).map(
             (t) => t['function']['name'],
           );
