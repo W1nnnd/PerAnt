@@ -8,6 +8,7 @@ import 'package:perant_platform/perant_platform.dart';
 
 import '../application/computer_browser_service.dart';
 import '../application/workspace_controller.dart';
+import 'container_file_editor.dart';
 import 'theme.dart';
 
 class ComputerBrowserScreen extends StatefulWidget {
@@ -215,7 +216,7 @@ class _ComputerBrowserScreenState extends State<ComputerBrowserScreen>
             const SizedBox(height: 12),
             Text(saved.truncated ? '正文已截断，请回到网页核对剩余内容。' : '已保存当前页面的文字摘录与来源网址。'),
             const SizedBox(height: 8),
-            const Text('可在电脑的“工作文件”中打开。图片、附件、表单和内嵌页面不包含在内。'),
+            const Text('摘录不含图片、附件、表单及内嵌页面。'),
           ],
         ),
       ),
@@ -227,15 +228,21 @@ class _ComputerBrowserScreenState extends State<ComputerBrowserScreen>
           },
           child: const Text('复制路径'),
         ),
-        if (widget.returnToDesktop)
-          TextButton(
-            onPressed: () {
-              if (!_manual || !_foreground) return;
-              Navigator.pop(context);
+        TextButton(
+          onPressed: () {
+            Navigator.pop(context);
+            if (!_manual || !_foreground) {
+              setState(() => _error = '请在浏览器可手动操作时打开这份摘录。');
+              return;
+            }
+            if (widget.returnToDesktop) {
               Navigator.of(this.context).pop(saved.file);
-            },
-            child: const Text('返回桌面并定位'),
-          ),
+            } else {
+              unawaited(_openSavedFile(saved.file));
+            }
+          },
+          child: Text(widget.returnToDesktop ? '返回桌面并定位' : '打开工作文件'),
+        ),
         FilledButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('完成'),
@@ -243,6 +250,30 @@ class _ComputerBrowserScreenState extends State<ComputerBrowserScreen>
       ],
     ),
   );
+
+  Future<void> _openSavedFile(LinuxFileImport saved) async {
+    try {
+      final editor = await ContainerFileEditor.openExisting(
+        widget.controller,
+        saved.path,
+      );
+      if (!mounted ||
+          !_foreground ||
+          !_manual ||
+          ModalRoute.of(context)?.isCurrent != true)
+        return;
+      await Navigator.of(
+        context,
+      ).pushReplacement<void, void>(MaterialPageRoute(builder: (_) => editor));
+    } catch (error) {
+      if (mounted)
+        setState(
+          () => _error = error is RuntimeBridgeException
+              ? error.message
+              : '工作文件正被占用，请结束当前操作后再打开摘录。',
+        );
+    }
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -368,7 +399,7 @@ class _ComputerBrowserScreenState extends State<ComputerBrowserScreen>
                       ? null
                       : () => _showSavedPage(_savedPage!),
                   icon: const Icon(Icons.description_outlined, size: 18),
-                  label: const Text('已保存到工作区 · 查看文件路径'),
+                  label: const Text('查看保存结果'),
                 ),
               ),
             if (error != null)

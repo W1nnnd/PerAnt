@@ -257,7 +257,7 @@ final class ComputerBrowserService extends ChangeNotifier {
       checkControl();
       final current = state;
       if (current == null) throw StateError('请先打开网页。');
-      var revision = current.revision;
+      int? revision;
       if (fromModel) {
         final observed = _observation;
         if (observed == null ||
@@ -280,6 +280,14 @@ final class ComputerBrowserService extends ChangeNotifier {
           expectedRevision: revision,
         );
         checkControl();
+        // A manual tap targets the displayed URL. The native reader pins its
+        // revision during extraction, including after a viewer resize.
+        if (!fromModel && page.url != current.url) {
+          throw const RuntimeBridgeException(
+            code: 'stale_revision',
+            message: '网页地址已变化，请检查当前页面后再保存。',
+          );
+        }
         final savedAt = DateTime.now();
         final document = buildBrowserPageDocument(page, savedAt: savedAt);
         checkControl();

@@ -8,6 +8,7 @@ import 'package:perant/src/application/workspace_controller.dart';
 import 'package:perant/src/data/credential_store.dart';
 import 'package:perant/src/data/workspace_state.dart';
 import 'package:perant/src/presentation/computer_browser_screen.dart';
+import 'package:perant/src/presentation/container_file_editor.dart';
 import 'package:perant/src/presentation/theme.dart';
 import 'package:perant_platform/perant_platform.dart';
 
@@ -17,9 +18,15 @@ void main() {
   const runtime = MethodChannel('dev.perant/runtime');
   const savedPath = '/workspace/web-12345678-1234-1234-1234-123456789abc.md';
   var saves = 0;
+  var readBusy = false;
+  final reads = <String>[];
+  const revised = '另一位编辑者已修订这份摘录。';
+  final revisedDigest = 'b' * 64;
   late Map<String, Object?> native;
   setUp(() {
     saves = 0;
+    reads.clear();
+    readBusy = false;
     native = {
       'id': 'test',
       'url': 'https://example.com/article',
@@ -63,6 +70,16 @@ void main() {
     });
     messenger.setMockMethodCallHandler(runtime, (call) async {
       if (call.method == 'stopLinuxDesktop') return null;
+      if (call.method == 'readLinuxFile') {
+        reads.add((call.arguments as Map)['path'] as String);
+        if (readBusy) throw PlatformException(code: 'busy', message: '请先结束终端。');
+        return {
+          'path': savedPath,
+          'content': revised,
+          'sizeBytes': utf8.encode(revised).length,
+          'sha256': revisedDigest,
+        };
+      }
       if (call.method != 'importLinuxTextFile')
         throw MissingPluginException(call.method);
       saves++;
@@ -120,6 +137,43 @@ void main() {
       controller.dispose();
     },
   );
+  testWidgets(
+    'retry opening a saved excerpt reads its current revision once available',
+    (tester) async {
+      final controller = WorkspaceController(
+        persistence: MemoryWorkspacePersistence(),
+        credentials: MemoryCredentialStore(),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: perantTheme(),
+          home: ComputerBrowserScreen(controller: controller),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('保存网页文字'));
+      await tester.pumpAndSettle();
+      readBusy = true;
+      await tester.tap(find.text('打开工作文件'));
+      await tester.pumpAndSettle();
+      expect(find.text('请先结束终端。'), findsOneWidget);
+      expect(controller.manualTerminalActive, isFalse);
+      readBusy = false;
+      await tester.tap(find.text('查看保存结果'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('打开工作文件'));
+      await tester.pumpAndSettle();
+      final editor = tester.widget<ContainerFileEditor>(
+        find.byType(ContainerFileEditor),
+      );
+      expect(editor.file!.content, revised);
+      expect(editor.file!.sha256, revisedDigest);
+      expect(reads, [savedPath, savedPath]);
+      expect(saves, 1);
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    },
+  );
   for (final width in [320.0, 390.0, 1024.0]) {
     testWidgets('save page receipt and truncation notice fit width $width', (
       tester,
@@ -149,7 +203,7 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.tap(find.text('完成'));
       await tester.pumpAndSettle();
-      expect(find.text('已保存到工作区 · 查看文件路径'), findsOneWidget);
+      expect(find.text('查看保存结果'), findsOneWidget);
       controller.browser.takeModelControl();
       await tester.pump();
       final button = tester.widget<IconButton>(

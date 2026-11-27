@@ -10,11 +10,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:perant/src/application/computer_browser_service.dart';
 import 'package:perant/src/application/workspace_controller.dart';
 import 'package:perant/src/data/credential_store.dart';
 import 'package:perant/src/data/workspace_state.dart';
-import 'package:perant/src/presentation/container_screen.dart';
+import 'package:perant/src/perant_app.dart';
 import 'package:perant_platform/perant_platform.dart';
 
 import 'fixtures/delayed_article.dart' as delayed;
@@ -134,10 +133,7 @@ void main() {
     final paths = <String>{};
     for (var round = 0; round < rounds; round++) {
       final timer = Stopwatch()..start();
-      final service = ComputerBrowserService(
-        bridge: bridge,
-        workspaceBridge: files,
-      );
+      final service = controller.browser;
       File? ownedFile;
       try {
         await service.open(url: url);
@@ -169,8 +165,36 @@ void main() {
         await service.refreshState();
         final before = await files.listLinuxDirectory('/workspace');
         expect(before.truncated, isFalse);
-        final saved = await service.savePage();
-        final path = saved.file.path;
+        await tester.pumpWidget(PerantApp(controller: controller));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('电脑'));
+        await tester.pumpAndSettle();
+        final browserEntry = find.byKey(
+          const ValueKey('computer-workspace-browser'),
+        );
+        await tester.ensureVisible(browserEntry);
+        await tester.tap(browserEntry);
+        await tester.pumpAndSettle();
+        final visiblePage = await _waitState(
+          tester,
+          bridge,
+          id,
+          (s) => s.visible && s.attached && !s.loading,
+        );
+        final save = find.byKey(const ValueKey('computer-browser-save-page'));
+        expect(tester.widget<IconButton>(save).onPressed, isNotNull);
+        final displayedRevision = service.state!.revision;
+        await tester.tap(save);
+        await tester.pumpAndSettle();
+        expect(
+          find.text('已保存网页文字'),
+          findsOneWidget,
+          reason:
+              'Displayed revision $displayedRevision, native ${visiblePage.revision}. '
+              'Save result: ${service.error ?? "pending=${service.busy}"}',
+        );
+        final saved = service.lastSavedFile!;
+        final path = saved.path;
         ownedFile = File('$root/linux-runtime$path');
         expect(paths.add(path), isTrue);
         final listing = await files.listLinuxDirectory('/workspace');
@@ -183,18 +207,20 @@ void main() {
         expect(file.content, contains('公开会议资料'));
         expect(file.content, contains('来源：${url.replaceAll('.', r'\.')}'));
         expect(file.content, isNot(contains(draft)));
-        expect(file.sha256, saved.file.sha256);
+        expect(file.sha256, saved.sha256);
         expect(file.sizeBytes, utf8.encode(file.content).length);
-        expect(file.sizeBytes, saved.file.sizeBytes);
-        await service.close();
+        expect(file.sizeBytes, saved.sizeBytes);
         final edited = '${file.content}\n用户复核第${round}轮。';
-        await tester.pumpWidget(
-          MaterialApp(home: ContainerScreen(controller: controller)),
+        await tester.tap(find.text('打开工作文件'));
+        await tester.pumpAndSettle();
+        _hidden(
+          await _waitState(
+            tester,
+            bridge,
+            id,
+            (s) => !s.attached && !s.visible,
+          ),
         );
-        await tester.pumpAndSettle();
-        final listItem = find.text(path.split('/').last);
-        await tester.tap(listItem);
-        await tester.pumpAndSettle();
         final fieldFinder = find.byKey(
           const ValueKey('container-file-content'),
         );
@@ -208,7 +234,13 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('返回'));
         await tester.pumpAndSettle();
-        await tester.tap(listItem);
+        final filesEntry = find.byKey(
+          const ValueKey('computer-workspace-files'),
+        );
+        await tester.ensureVisible(filesEntry);
+        await tester.tap(filesEntry);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(path.split('/').last));
         await tester.pumpAndSettle();
         expect(tester.widget<TextField>(fieldFinder).controller!.text, edited);
         await tester.pumpWidget(const SizedBox.shrink());
@@ -235,7 +267,6 @@ void main() {
         try {
           await service.close();
         } finally {
-          service.dispose();
           if (ownedFile != null) await ownedFile.delete();
         }
       }

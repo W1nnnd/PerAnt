@@ -129,26 +129,19 @@ class _ContainerScreenState extends State<ContainerScreen> {
       _busy = true;
       _error = null;
     });
-    LinuxTextFile? file;
+    late final ContainerFileEditor editor;
     try {
-      file = await _ownWorkspace(
-        () => controller.bridge.readLinuxFile(entry.path),
-      );
+      editor = await ContainerFileEditor.openExisting(controller, entry.path);
     } catch (error) {
       if (mounted) setState(() => _error = _errorText(error));
+      return;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-    if (!mounted || file == null) return;
+    if (!mounted) return;
     await Navigator.push<void>(
       context,
-      MaterialPageRoute(
-        builder: (_) => ContainerFileEditor(
-          controller: controller,
-          path: entry.path,
-          file: file,
-        ),
-      ),
+      MaterialPageRoute(builder: (_) => editor),
     );
     if (mounted) await _refresh();
   }

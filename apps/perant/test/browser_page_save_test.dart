@@ -170,21 +170,44 @@ void main() {
       messenger.setMockMethodCallHandler(runtimeChannel, null);
     });
 
-    test('manual save reads same page and publishes once without screenshots or shell', () async {
-      final saved = await service.savePage();
-      expect(saved.file.path, savedPath);
-      expect(
-        saved.toToolReceipt()['source_url'],
-        'https://example.com/article',
-      );
-      expect(runtimeCalls.single.method, 'importLinuxTextFile');
-      final markdown =
-          (runtimeCalls.single.arguments as Map)['content'] as String;
-      expect(markdown, contains('第一段 😀\n\n资料内容'));
-      expect(browserCalls.map((c) => c.method), ['open', 'readPage']);
-      expect(service.running, isTrue);
-      expect(service.busy, isFalse);
-    });
+    test(
+      'manual save after a resize publishes the displayed URL once',
+      () async {
+        native['revision'] = 2;
+        final saved = await service.savePage();
+        expect(saved.file.path, savedPath);
+        expect(
+          saved.toToolReceipt()['source_url'],
+          'https://example.com/article',
+        );
+        expect(runtimeCalls.single.method, 'importLinuxTextFile');
+        final markdown =
+            (runtimeCalls.single.arguments as Map)['content'] as String;
+        expect(markdown, contains('第一段 😀\n\n资料内容'));
+        expect(browserCalls.map((c) => c.method), ['open', 'readPage']);
+        expect(service.running, isTrue);
+        expect(service.busy, isFalse);
+      },
+    );
+
+    test(
+      'manual save rejects navigation away from the displayed URL',
+      () async {
+        native = {...native, 'revision': 2, 'url': 'https://example.com/other'};
+        await expectLater(
+          service.savePage(),
+          throwsA(
+            isA<RuntimeBridgeException>().having(
+              (e) => e.code,
+              'code',
+              'stale_revision',
+            ),
+          ),
+        );
+        expect(runtimeCalls, isEmpty);
+        expect(service.lastSavedFile, isNull);
+      },
+    );
 
     test(
       'control change while reading prevents any file publication',

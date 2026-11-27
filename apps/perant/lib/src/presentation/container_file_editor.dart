@@ -24,6 +24,23 @@ class ContainerFileEditor extends StatefulWidget {
   final LinuxTextFile? file;
   final String initialContent;
 
+  static Future<ContainerFileEditor> openExisting(
+    WorkspaceController controller,
+    String path,
+  ) async {
+    final lease = controller.acquireManualTerminal();
+    try {
+      final file = await controller.bridge.readLinuxFile(path);
+      return ContainerFileEditor(
+        controller: controller,
+        path: path,
+        file: file,
+      );
+    } finally {
+      controller.releaseManualTerminal(lease);
+    }
+  }
+
   @override
   State<ContainerFileEditor> createState() => _ContainerFileEditorState();
 }
