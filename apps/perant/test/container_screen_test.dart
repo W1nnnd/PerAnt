@@ -130,6 +130,60 @@ void main() {
     expect(calls.any((call) => call.method == 'initializeLinux'), isFalse);
   });
 
+  testWidgets(
+    'a historical task opens only its recorded file on a narrow screen',
+    (tester) async {
+      final controller = await launch(tester, 320);
+      final now = DateTime.now();
+      ContainerAction receipt(
+        String id,
+        String task, {
+        WorkspaceWrite? write,
+      }) => ContainerAction(
+        id: id,
+        taskId: task,
+        conversationId: 'earlier',
+        tool: 'container_write_file',
+        summary: id,
+        status: ContainerActionStatus.interrupted,
+        createdAt: now,
+        updatedAt: now,
+        expectedWrite: write,
+      );
+      controller.state.containerActions.addAll([
+        receipt('另一项任务', 'other'),
+        receipt('只有旧日志 /workspace/other.md', 'past'),
+        receipt(
+          '写入纪要',
+          'past',
+          write: (path: '/workspace/notes.md', sha256: 'b' * 64),
+        ),
+      ]);
+      calls.clear();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: perantTheme(),
+          home: ContainerScreen(
+            key: const ValueKey('history'),
+            controller: controller,
+            taskId: 'past',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('另一项任务'), findsNothing);
+      expect(find.textContaining('只有旧日志'), findsOneWidget);
+      expect(find.text('核对工作文件'), findsOneWidget);
+      expect(calls, isEmpty);
+      await tester.tap(find.text('核对工作文件'));
+      await tester.pumpAndSettle();
+      expect(find.text('打开时，文件内容与这一步的预期不同。'), findsOneWidget);
+      expect(calls.single.method, 'readLinuxFile');
+      expect((calls.single.arguments as Map)['path'], '/workspace/notes.md');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final width in [320.0, 390.0, 800.0]) {
     testWidgets('container file workspace fits Android width $width', (
       tester,

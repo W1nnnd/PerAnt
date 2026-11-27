@@ -18,11 +18,13 @@ class ContainerFileEditor extends StatefulWidget {
     required this.path,
     this.file,
     this.initialContent = '',
+    this.writeMatchedAtOpen,
   });
   final WorkspaceController controller;
   final String path;
   final LinuxTextFile? file;
   final String initialContent;
+  final bool? writeMatchedAtOpen;
 
   static Future<ContainerFileEditor> openExisting(
     WorkspaceController controller,
@@ -267,6 +269,10 @@ class _ContainerFileEditorState extends State<ContainerFileEditor> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (widget.writeMatchedAtOpen case final matches?)
+                      Text(
+                        matches ? '打开时，文件内容与这一步的预期一致。' : '打开时，文件内容与这一步的预期不同。',
+                      ),
                     SelectableText(
                       widget.path,
                       style: const TextStyle(

@@ -3,9 +3,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:perant_gateway/perant_gateway.dart';
 import 'package:perant_platform/perant_platform.dart';
 
+import '../data/workspace_state.dart' show WorkspaceWrite;
 import 'container_desktop_agent.dart';
 import 'container_browser_agent.dart';
 
@@ -242,7 +244,11 @@ final class ContainerTaskRunner {
     required String executionId,
     required GatewayCancellation cancellation,
     required Future<bool> Function(String command)? approveCommand,
-    required Future<void> Function(bool awaitingApproval) onPhase,
+    required Future<void> Function(
+      bool awaitingApproval, {
+      WorkspaceWrite? write,
+    })
+    onPhase,
   }) async {
     _check(cancellation);
     final arguments = call.decodeArguments();
@@ -576,26 +582,40 @@ final class ContainerTaskRunner {
         });
       case 'container_write_file':
         _keys(arguments, {'path', 'content', 'expected_sha256', 'create_only'});
-        final path = _path(arguments);
+        final path = normalizeLinuxWorkspacePath(
+          _path(arguments),
+          allowRoot: false,
+        );
         final content = arguments['content'];
         final hash = arguments['expected_sha256'];
         final createOnly = arguments['create_only'];
         if (content is! String ||
-            utf8.encode(content).length > 262144 ||
             (hash != null &&
                 (hash is! String ||
                     !RegExp(r'^[a-f0-9]{64}$').hasMatch(hash))) ||
-            (createOnly != null && createOnly is! bool)) {
+            (createOnly != null && createOnly is! bool) ||
+            (createOnly == true && hash != null)) {
           throw const ContainerTaskFailure(
             '写文件参数无效；内容上限 256 KiB，覆盖需最新 SHA256。',
           );
+        }
+        try {
+          validateLinuxFileContent(content);
+        } on ArgumentError {
+          throw const ContainerTaskFailure('写入内容须是有效的 UTF-8 文本，最大 256 KiB。');
         }
         if (hash != null && _completeReads[path] != hash) {
           throw const ContainerTaskFailure(
             '覆盖前须在本任务中完整读取最新文件；截断内容或历史 SHA256 不能用于覆盖。请另存新文件或让用户编辑。',
           );
         }
-        await onPhase(false);
+        await onPhase(
+          false,
+          write: (
+            path: path,
+            sha256: sha256.convert(utf8.encode(content)).toString(),
+          ),
+        );
         _check(cancellation);
         final result = await _fileMutation(
           () => bridge.writeLinuxFile(

@@ -1401,7 +1401,7 @@ final class WorkspaceController extends ChangeNotifier {
               executionId: actionId,
               cancellation: cancellation,
               approveCommand: approveCommand,
-              onPhase: (waiting) async {
+              onPhase: (waiting, {write}) async {
                 _checkContainerLive(cancellation);
                 activeContainerCommand = waiting
                     ? _containerCommand(call)
@@ -1410,6 +1410,7 @@ final class WorkspaceController extends ChangeNotifier {
                   waiting
                       ? ContainerActionStatus.awaitingApproval
                       : ContainerActionStatus.running,
+                  expectedWrite: write,
                 );
                 await record(action);
               },
@@ -1850,6 +1851,42 @@ final class WorkspaceController extends ChangeNotifier {
   static void _checkLocalCancellation(LocalTextTaskCancellation cancellation) {
     if (cancellation.requested) {
       throw const LocalTextTaskException('本地任务已取消，没有发布文档。', cancelled: true);
+    }
+  }
+
+  Future<LinuxTextFile> checkWorkspaceWrite(String actionId) async {
+    final action = state.containerActions.firstWhere((a) => a.id == actionId);
+    if (!action.canCheckWrite) throw StateError('此操作缺少可核对的写入记录。');
+    final write = action.expectedWrite!;
+    final lease = acquireManualTerminal();
+    try {
+      final file = await bridge.readLinuxFile(write.path);
+      final index = state.tasks.indexWhere((t) => t.id == action.taskId);
+      if (file.sha256 != write.sha256 || index < 0) return file;
+      final task = state.tasks[index];
+      if (task.steps.any(
+        (s) => s.id == actionId && s.status == TaskStepStatus.uncertain,
+      )) {
+        final checked = TaskStateMachine.resolveUncertainStep(
+          task,
+          actionId,
+          completed: true,
+          at: DateTime.now(),
+          evidence: '核对时文件内容与预期一致（SHA-256 ${file.sha256}）。',
+        );
+        final tasks = [...state.tasks]..[index] = checked;
+        try {
+          await _saveSnapshot(
+            state.toJson(forStorage: true, taskRecords: tasks),
+          );
+        } catch (_) {
+          throw StateError('文件已读到，核对记录保存失败。请检查本机存储后重试。');
+        }
+        state.tasks[index] = checked;
+      }
+      return file;
+    } finally {
+      releaseManualTerminal(lease);
     }
   }
 

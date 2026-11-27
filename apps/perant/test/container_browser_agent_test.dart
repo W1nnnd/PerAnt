@@ -619,7 +619,7 @@ void main() {
         executionId: 'unused',
         cancellation: GatewayCancellation(),
         approveCommand: null,
-        onPhase: (_) async {},
+        onPhase: (_, {write}) async {},
       );
       await execute('browser_capture', {});
       for (final arguments in [
@@ -778,7 +778,7 @@ void main() {
         executionId: 'unused',
         cancellation: GatewayCancellation(),
         approveCommand: null,
-        onPhase: (_) async {},
+        onPhase: (_, {write}) async {},
       ),
       throwsA(
         isA<ContainerTaskFailure>().having(
@@ -933,7 +933,7 @@ void main() {
       executionId: 'unused',
       cancellation: GatewayCancellation(),
       approveCommand: null,
-      onPhase: (_) async {},
+      onPhase: (_, {write}) async {},
     );
     for (final url in [
       'javascript:alert(1)',

@@ -11,10 +11,12 @@ import 'package:http/testing.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:perant/src/application/container_task_runner.dart';
 import 'package:perant/src/application/workspace_controller.dart';
 import 'package:perant/src/data/credential_store.dart';
 import 'package:perant/src/data/persistence_native.dart';
 import 'package:perant/src/data/workspace_state.dart';
+import 'package:perant/src/perant_app.dart';
 import 'package:perant/src/presentation/container_screen.dart';
 import 'package:perant/src/presentation/theme.dart';
 import 'package:perant_core/perant_core.dart';
@@ -27,6 +29,13 @@ import 'package:sqflite/sqflite.dart';
 /// no public API, production key, user database or user file is accessed.
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  if (const bool.fromEnvironment('PERANT_WRITE_CHECK_PROBE')) {
+    testWidgets(
+      'check a workspace write after external process death',
+      _checkInterruptedWrite,
+    );
+    return;
+  }
   final report = <String, dynamic>{
     'suite': 'android-container-workspace',
     'modelService': 'scripted-in-process-http-mock',
@@ -611,6 +620,163 @@ void main() {
       client.close();
     }
   }, timeout: const Timeout(Duration(minutes: 3)));
+}
+
+Future<void> _checkInterruptedWrite(WidgetTester tester) async {
+  const database = 'perant.write-check.018.sqlite';
+  const content = '重开后核对这份纪要 🐜\n';
+  const stepId = 'fixture-write';
+  final bridge = PerantPlatformBridge();
+  var requests = 0;
+  final workspace = await _NativeWorkspace.open(
+    database,
+    MemoryCredentialStore(),
+    MockClient((_) async {
+      requests++;
+      throw StateError('This check is entirely local.');
+    }),
+    bridge,
+  );
+  final controller = workspace.controller;
+  try {
+    if (controller.tasks.isEmpty) {
+      final now = DateTime.now();
+      final path = '/workspace/018-${now.microsecondsSinceEpoch}.md';
+      final runner = ContainerTaskRunner(bridge);
+      final result = await runner.execute(
+        call: GatewayToolCall(
+          id: stepId,
+          name: 'container_write_file',
+          arguments: jsonEncode({
+            'path': path,
+            'content': content,
+            'create_only': true,
+          }),
+        ),
+        executionId: stepId,
+        cancellation: GatewayCancellation(),
+        approveCommand: null,
+        onPhase: (_, {write}) async {
+          expect(write!.path, path);
+          final task = TaskRecord(
+            id: 'fixture-task',
+            title: '保存本周纪要',
+            createdAt: now,
+            status: TaskStatus.running,
+            steps: const [
+              TaskStep(
+                id: stepId,
+                title: '写入纪要',
+                executionId: stepId,
+                hasSideEffects: true,
+                status: TaskStepStatus.running,
+              ),
+            ],
+          );
+          controller.state.onboardingDismissed = true;
+          controller.state.tasks.add(task);
+          controller.state.containerActions.add(
+            ContainerAction(
+              id: stepId,
+              taskId: task.id,
+              conversationId: controller.state.activeConversationId,
+              tool: 'container_write_file',
+              summary: '写入纪要',
+              status: ContainerActionStatus.running,
+              createdAt: now,
+              updatedAt: now,
+              expectedWrite: write,
+            ),
+          );
+          await workspace.persistence.save(
+            controller.state.toJson(forStorage: true),
+          );
+        },
+      );
+      expect(
+        result.data['sha256'],
+        controller.containerActions.single.expectedWrite!.sha256,
+      );
+      runner.dispose();
+      // Leave the actual write on disk and its durable running intent in SQLite.
+      debugPrint('PERANT_WRITE_CHECK_READY writes=1');
+      await Future<void>.delayed(const Duration(seconds: 45));
+      fail('Device driver must force-stop this process after READY.');
+    }
+
+    final action = controller.containerActions.single;
+    final write = action.expectedWrite!;
+    final fixturePath =
+        '/workspace/018-${controller.tasks.single.createdAt.microsecondsSinceEpoch}.md';
+    expect(write.path, fixturePath);
+    expect(action.status, ContainerActionStatus.interrupted);
+    expect(controller.tasks.single.hasUncertainSteps, isTrue);
+    final userEdit = await bridge.writeLinuxFile(
+      path: write.path,
+      content: '用户后来改过的纪要',
+      expectedSha256: write.sha256,
+    );
+    await tester.pumpWidget(PerantApp(controller: controller));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('菜单'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('任务与操作记录'));
+    await tester.tap(find.text('任务与操作记录'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('查看任务操作'));
+    await tester.pumpAndSettle();
+
+    Future<void> openFile(String message) async {
+      await tester.tap(find.text('核对工作文件'));
+      await _waitForUi(
+        tester,
+        () => find.text(message).evaluate().isNotEmpty,
+        reason: message,
+      );
+    }
+
+    await openFile('打开时，文件内容与这一步的预期不同。');
+    expect(
+      tester
+          .widget<TextField>(
+            find.byKey(const ValueKey('container-file-content')),
+          )
+          .controller!
+          .text,
+      userEdit.content,
+    );
+    expect(controller.tasks.single.hasUncertainSteps, isTrue);
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+    await bridge.writeLinuxFile(
+      path: write.path,
+      content: content,
+      expectedSha256: userEdit.sha256,
+    );
+    await openFile('打开时，文件内容与这一步的预期一致。');
+    final saved = await workspace.persistence.load();
+    expect(saved.tasks.single.status, TaskStatus.interrupted);
+    expect(saved.tasks.single.steps.single.status, TaskStepStatus.succeeded);
+    expect(
+      saved.tasks.single.steps.single.resultSummary,
+      contains(write.sha256),
+    );
+    expect(
+      saved.containerActions.single.status,
+      ContainerActionStatus.interrupted,
+    );
+    expect((await bridge.readLinuxFile(write.path)).content, content);
+    expect(requests, 0);
+    final support = await getApplicationSupportDirectory();
+    await File('${support.path}/linux-runtime$fixturePath').delete();
+    await workspace.close();
+    await deleteDatabase('${support.path}/$database');
+    debugPrint(
+      'PERANT_WRITE_CHECK_RESTORED mismatch=true match=true requests=0',
+    );
+  } finally {
+    await workspace.close();
+  }
 }
 
 Future<void> _waitForUi(

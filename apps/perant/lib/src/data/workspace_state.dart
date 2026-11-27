@@ -24,6 +24,8 @@ enum ContainerActionStatus {
   };
 }
 
+typedef WorkspaceWrite = ({String path, String sha256});
+
 /// A local audit receipt, never replayed as a command or silently uploaded.
 final class ContainerAction {
   const ContainerAction({
@@ -37,6 +39,7 @@ final class ContainerAction {
     required this.updatedAt,
     this.output,
     this.exitCode,
+    this.expectedWrite,
   });
   final String id;
   final String taskId;
@@ -48,11 +51,18 @@ final class ContainerAction {
   final DateTime updatedAt;
   final String? output;
   final int? exitCode;
+  final WorkspaceWrite? expectedWrite;
+
+  bool get canCheckWrite =>
+      tool == 'container_write_file' &&
+      status == ContainerActionStatus.interrupted &&
+      expectedWrite != null;
 
   ContainerAction withResult(
     ContainerActionStatus value, {
     String? output,
     int? exitCode,
+    WorkspaceWrite? expectedWrite,
   }) => ContainerAction(
     id: id,
     taskId: taskId,
@@ -64,6 +74,7 @@ final class ContainerAction {
     updatedAt: DateTime.now(),
     output: output ?? this.output,
     exitCode: exitCode ?? this.exitCode,
+    expectedWrite: expectedWrite ?? this.expectedWrite,
   );
 
   Map<String, Object?> toJson() => {
@@ -77,6 +88,8 @@ final class ContainerAction {
     'updatedAt': updatedAt.toIso8601String(),
     'output': output,
     'exitCode': exitCode,
+    if (expectedWrite case final write?)
+      'expectedWrite': {'path': write.path, 'sha256': write.sha256},
   };
   factory ContainerAction.fromJson(Map<String, Object?> json) =>
       ContainerAction(
@@ -90,6 +103,13 @@ final class ContainerAction {
         updatedAt: DateTime.parse(json['updatedAt']! as String),
         output: json['output'] as String?,
         exitCode: json['exitCode'] as int?,
+        expectedWrite: switch (json['expectedWrite']) {
+          {'path': final String path, 'sha256': final String digest} => (
+            path: path,
+            sha256: digest,
+          ),
+          _ => null,
+        },
       );
 }
 
@@ -340,7 +360,10 @@ final class WorkspaceState {
     }
   }
 
-  Map<String, Object?> toJson({bool forStorage = false}) => {
+  Map<String, Object?> toJson({
+    bool forStorage = false,
+    List<TaskRecord>? taskRecords,
+  }) => {
     'schemaVersion': 1,
     if (forStorage) 'localMemoryScans': memories.scanned,
     if (forStorage && currentMeeting != null)
@@ -384,7 +407,7 @@ final class WorkspaceState {
     'containerActions': containerActions
         .map((action) => action.toJson())
         .toList(),
-    'tasks': tasks
+    'tasks': (taskRecords ?? tasks)
         .map(
           (t) => {
             'id': t.id,

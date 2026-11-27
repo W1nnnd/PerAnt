@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import 'package:material_ui/material_ui.dart';
+import 'package:perant_core/perant_core.dart';
+import 'package:perant_platform/perant_platform.dart';
 
+import '../application/workspace_controller.dart';
 import '../data/workspace_state.dart';
+import 'container_file_editor.dart';
 import 'theme.dart';
 
 String containerActionStatusLabel(ContainerActionStatus status) =>
@@ -17,8 +21,39 @@ String containerActionStatusLabel(ContainerActionStatus status) =>
     };
 
 class ContainerActions extends StatelessWidget {
-  const ContainerActions({super.key, required this.actions});
+  const ContainerActions({
+    super.key,
+    required this.actions,
+    required this.controller,
+  });
   final List<ContainerAction> actions;
+  final WorkspaceController controller;
+
+  Future<void> _checkWrite(BuildContext context, ContainerAction action) async {
+    try {
+      final file = await controller.checkWorkspaceWrite(action.id);
+      if (!context.mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => ContainerFileEditor(
+            controller: controller,
+            path: file.path,
+            file: file,
+            writeMatchedAtOpen: file.sha256 == action.expectedWrite!.sha256,
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      final message = switch (error) {
+        RuntimeBridgeException(:final message) => message,
+        StateError(:final message) => message.toString(),
+        _ => '暂时无法核对工作文件，请稍后重试。',
+      };
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,11 +75,23 @@ class ContainerActions extends StatelessWidget {
       separatorBuilder: (_, index) => const Divider(height: 1),
       itemBuilder: (context, index) {
         final action = actions[index];
+        final checked =
+            action.canCheckWrite &&
+            controller.state.tasks.any(
+              (t) =>
+                  t.id == action.taskId &&
+                  t.steps.any(
+                    (s) =>
+                        s.id == action.id &&
+                        s.status == TaskStepStatus.succeeded,
+                  ),
+            );
         final working =
             action.status == ContainerActionStatus.running ||
             action.status == ContainerActionStatus.awaitingApproval;
         return ExpansionTile(
           key: ValueKey(action.id),
+          initiallyExpanded: action.canCheckWrite && !checked,
           tilePadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
           childrenPadding: const EdgeInsets.fromLTRB(4, 0, 4, 16),
           leading: Icon(
@@ -58,13 +105,25 @@ class ContainerActions extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
           subtitle: Text(
-            '${containerActionStatusLabel(action.status)}${action.exitCode == null ? '' : ' · 退出码 ${action.exitCode}'}',
+            '${containerActionStatusLabel(action.status)}${checked ? ' · 曾核对内容一致' : ''}${action.exitCode == null ? '' : ' · 退出码 ${action.exitCode}'}',
             style: TextStyle(
               color: working ? PerantColors.ink : PerantColors.muted,
               fontWeight: working ? FontWeight.w600 : FontWeight.w400,
             ),
           ),
           children: [
+            if (action.canCheckWrite)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed:
+                      controller.manualTerminalActive || controller.isSending
+                      ? null
+                      : () => _checkWrite(context, action),
+                  icon: const Icon(Icons.find_in_page_outlined),
+                  label: const Text('核对工作文件'),
+                ),
+              ),
             Align(
               alignment: Alignment.centerLeft,
               child: SelectableText(

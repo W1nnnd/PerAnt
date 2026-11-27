@@ -860,12 +860,16 @@ class _WorkspaceShellState extends State<WorkspaceShell>
     if (decision != null && !decision.isCompleted) decision.complete(false);
   }
 
-  Future<void> _showContainer() => Navigator.of(context).push<void>(
-    MaterialPageRoute(
-      builder: (_) =>
-          ContainerScreen(controller: controller, onHandback: _send),
-    ),
-  );
+  Future<void> _showContainer({String? taskId}) =>
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => ContainerScreen(
+            controller: controller,
+            onHandback: _send,
+            taskId: taskId,
+          ),
+        ),
+      );
 
   Future<void> _showDesktop() => Navigator.of(context).push<void>(
     MaterialPageRoute(
@@ -1393,7 +1397,9 @@ class _WorkspaceShellState extends State<WorkspaceShell>
             ),
           ],
         ),
-        _ => _tasks(),
+        _ => _tasks(
+          controller.state.containerActions.map((a) => a.taskId).toSet(),
+        ),
       };
       return PopScope(
         canPop: _section == 0 && !_quickOpen,
@@ -2481,9 +2487,9 @@ class _WorkspaceShellState extends State<WorkspaceShell>
                 label: const Text('停止任务'),
               ),
             ),
-          if (controller.containerActions.isNotEmpty)
+          if (controller.containerActions.any((a) => a.taskId == task.id))
             TextButton(
-              onPressed: _showContainer,
+              onPressed: () => _showContainer(taskId: task.id),
               child: const Text('查看操作记录与工作文件'),
             ),
         ],
@@ -2782,7 +2788,7 @@ class _WorkspaceShellState extends State<WorkspaceShell>
     ),
   );
 
-  Widget _tasks() => SingleChildScrollView(
+  Widget _tasks(Set<String> actionTasks) => SingleChildScrollView(
     padding: const EdgeInsets.all(24),
     child: Align(
       alignment: Alignment.topLeft,
@@ -2847,6 +2853,12 @@ class _WorkspaceShellState extends State<WorkspaceShell>
                           SelectableText(s.resultSummary!),
                       ],
                       const SizedBox(height: 10),
+                      if (actionTasks.contains(task.id))
+                        TextButton.icon(
+                          onPressed: () => _showContainer(taskId: task.id),
+                          icon: const Icon(Icons.history_rounded),
+                          label: const Text('查看任务操作'),
+                        ),
                       Text(
                         _time(task.createdAt),
                         style: Theme.of(context).textTheme.bodySmall,

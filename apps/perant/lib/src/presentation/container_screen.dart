@@ -14,9 +14,15 @@ import 'theme.dart';
 
 /// A native file workbench over the same /workspace used by PRoot and tools.
 class ContainerScreen extends StatefulWidget {
-  const ContainerScreen({super.key, required this.controller, this.onHandback});
+  const ContainerScreen({
+    super.key,
+    required this.controller,
+    this.onHandback,
+    this.taskId,
+  });
   final WorkspaceController controller;
   final ValueChanged<DesktopHandback>? onHandback;
+  final String? taskId;
 
   @override
   State<ContainerScreen> createState() => _ContainerScreenState();
@@ -28,7 +34,7 @@ class _ContainerScreenState extends State<ContainerScreen> {
   String _path = '/workspace';
   String? _error;
   bool _busy = false;
-  int _tab = 0;
+  late int _tab;
   WorkspaceController get controller => widget.controller;
   bool get _blocked =>
       _busy ||
@@ -41,7 +47,8 @@ class _ContainerScreenState extends State<ContainerScreen> {
   @override
   void initState() {
     super.initState();
-    unawaited(_refresh());
+    _tab = widget.taskId == null ? 0 : 1;
+    if (_tab == 0) unawaited(_refresh());
   }
 
   Future<T> _ownWorkspace<T>(Future<T> Function() action) async {
@@ -516,7 +523,7 @@ class _ContainerScreenState extends State<ContainerScreen> {
     listenable: controller,
     builder: (context, _) => Scaffold(
       appBar: AppBar(
-        title: const Text('容器电脑'),
+        title: Text(widget.taskId != null && _tab == 1 ? '本次任务的操作' : '容器电脑'),
         actions: [
           IconButton(
             tooltip: '刷新容器',
@@ -536,15 +543,17 @@ class _ContainerScreenState extends State<ContainerScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _environment(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: FilledButton.icon(
-                onPressed: _showDesktop,
-                icon: const Icon(Icons.desktop_windows_outlined),
-                label: const Text('查看模型电脑'),
+            if (_tab == 0 || widget.taskId == null) ...[
+              _environment(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: FilledButton.icon(
+                  onPressed: _showDesktop,
+                  icon: const Icon(Icons.desktop_windows_outlined),
+                  label: const Text('查看模型电脑'),
+                ),
               ),
-            ),
+            ],
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: SegmentedButton<int>(
@@ -561,8 +570,10 @@ class _ContainerScreenState extends State<ContainerScreen> {
                   ),
                 ],
                 selected: {_tab},
-                onSelectionChanged: (value) =>
-                    setState(() => _tab = value.single),
+                onSelectionChanged: (value) {
+                  setState(() => _tab = value.single);
+                  if (_tab == 0 && _status == null) unawaited(_refresh());
+                },
               ),
             ),
             if (_error != null)
@@ -580,7 +591,14 @@ class _ContainerScreenState extends State<ContainerScreen> {
             Expanded(
               child: _tab == 0
                   ? _files()
-                  : ContainerActions(actions: controller.containerActions),
+                  : ContainerActions(
+                      controller: controller,
+                      actions: widget.taskId == null
+                          ? controller.containerActions
+                          : controller.state.containerActions.reversed
+                                .where((a) => a.taskId == widget.taskId)
+                                .toList(),
+                    ),
             ),
             const Divider(height: 1),
             Padding(

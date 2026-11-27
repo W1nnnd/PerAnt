@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -172,7 +173,7 @@ final class _Native {
     'path': path,
     'content': files[path]!,
     'sizeBytes': utf8.encode(files[path]!).length,
-    'sha256': 'a' * 64,
+    'sha256': sha256.convert(utf8.encode(files[path]!)).toString(),
   };
   void install() {
     messenger.setMockMethodCallHandler(methods, (call) async {
@@ -223,6 +224,12 @@ final class _Native {
           }
           return file(args['path']! as String);
         case 'readLinuxFile':
+          if (!files.containsKey(args['path'])) {
+            throw PlatformException(
+              code: 'file_not_found',
+              message: '工作文件不存在。',
+            );
+          }
           return file(args['path']! as String);
         case 'createLinuxDirectory':
           return null;
@@ -295,6 +302,7 @@ final class _Native {
 final class _ReceiptFailurePersistence implements WorkspacePersistence {
   final _inner = MemoryWorkspacePersistence();
   bool failSuccessOnce = true;
+  bool failNext = false;
   @override
   String get description => 'One failed success receipt';
   @override
@@ -303,6 +311,10 @@ final class _ReceiptFailurePersistence implements WorkspacePersistence {
   Future<void> close() => _inner.close();
   @override
   Future<void> save(Map<String, Object?> snapshot) async {
+    if (failNext) {
+      failNext = false;
+      throw StateError('Fixture storage full');
+    }
     final actions = snapshot['containerActions']! as List;
     if (failSuccessOnce &&
         actions.any((value) => (value as Map)['status'] == 'succeeded')) {
@@ -843,7 +855,7 @@ void main() {
               _call('bad-overwrite', 'container_write_file', {
                 'path': '/workspace/large.md',
                 'content': 'only prefix',
-                'expected_sha256': 'a' * 64,
+                'expected_sha256': native.file('/workspace/large.md')['sha256'],
               }),
             ]),
             _ => _text(ApiProtocol.chatCompletions),
@@ -883,7 +895,7 @@ void main() {
             _call('write', 'container_write_file', {
               'path': '/workspace/shared.md',
               'content': 'stale overwrite',
-              'expected_sha256': 'a' * 64,
+              'expected_sha256': native.file('/workspace/shared.md')['sha256'],
             }),
           ]),
           _ => _text(ApiProtocol.chatCompletions),
@@ -965,6 +977,7 @@ void main() {
     final native = _Native()
       ..loseWriteResponseOnce = true
       ..fileBarrierGate = Completer<void>();
+    final store = _ReceiptFailurePersistence()..failSuccessOnce = false;
     var requests = 0;
     final controller = await launch(
       native,
@@ -974,12 +987,14 @@ void main() {
           _tools(ApiProtocol.chatCompletions, [
             _call('uncertain-write', 'container_write_file', {
               'path': '/workspace/actual.md',
-              'content': 'committed once',
+              'content': '核对正文 🐜\n',
               'create_only': true,
             }),
           ]),
         );
       }),
+      persistence: store,
+      autoDispose: false,
     );
     final sending = controller.send(
       '提交文件',
@@ -993,7 +1008,7 @@ void main() {
     expect(native.writes, 1);
     native.fileBarrierGate!.complete();
     await sending;
-    expect(native.files['/workspace/actual.md'], 'committed once');
+    expect(native.files['/workspace/actual.md'], '核对正文 🐜\n');
     expect(native.writes, 1);
     expect(requests, 1);
     expect(
@@ -1003,6 +1018,55 @@ void main() {
     expect(controller.tasks.single.status, TaskStatus.failed);
     expect(controller.tasks.single.hasUncertainSteps, isTrue);
     expect(controller.error, contains('核对实际工作区'));
+    final action = controller.containerActions.single;
+    expect(action.expectedWrite!.path, '/workspace/actual.md');
+    expect(jsonEncode((await store.load()).toJson()), isNot(contains('核对正文')));
+    controller.dispose();
+
+    final reopened = await launch(
+      native,
+      MockClient((_) async {
+        requests++;
+        throw StateError('Unexpected network request after reopening');
+      }),
+      persistence: store,
+    );
+    final path = action.expectedWrite!.path;
+    final original = native.files.remove(path)!;
+    await expectLater(
+      reopened.checkWorkspaceWrite(action.id),
+      throwsA(isA<RuntimeBridgeException>()),
+    );
+    native.files[path] = '用户改过的正文';
+    expect((await reopened.checkWorkspaceWrite(action.id)).content, '用户改过的正文');
+    expect(reopened.tasks.single.hasUncertainSteps, isTrue);
+    native.files[path] = original;
+    store.failNext = true;
+    await expectLater(
+      reopened.checkWorkspaceWrite(action.id),
+      throwsStateError,
+    );
+    expect(reopened.manualTerminalActive, isFalse);
+    expect(reopened.tasks.single.hasUncertainSteps, isTrue);
+    expect((await store.load()).tasks.single.hasUncertainSteps, isTrue);
+    expect((await reopened.checkWorkspaceWrite(action.id)).content, original);
+    final saved = await store.load();
+    expect(
+      saved.tasks.single.steps
+          .singleWhere((s) => s.id == action.id)
+          .resultSummary,
+      contains(action.expectedWrite!.sha256),
+    );
+    expect(saved.tasks.single.hasUncertainSteps, isFalse);
+    expect(saved.tasks.single.status, TaskStatus.failed);
+    native.files[path] = '核对后又做了修改';
+    expect((await reopened.checkWorkspaceWrite(action.id)).content, '核对后又做了修改');
+    expect(
+      saved.containerActions.single.status,
+      ContainerActionStatus.interrupted,
+    );
+    expect(requests, 1);
+    expect(native.writes, 1);
   });
   for (final errorCode in [
     'linux_error',
