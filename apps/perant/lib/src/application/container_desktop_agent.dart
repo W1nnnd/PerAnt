@@ -10,6 +10,7 @@ import 'shared_desktop_service.dart';
 /// those fixtures came from the Android display server.
 abstract interface class ContainerDesktopAgent {
   bool get modelHasControl;
+  String? get sessionId;
   void takeModelControl();
   void releaseModelControl();
   Future<LinuxDesktopSession> start({int width = 1024, int height = 640});
@@ -49,6 +50,8 @@ final class SharedContainerDesktopAgent implements ContainerDesktopAgent {
   final SharedDesktopService service;
   @override
   bool get modelHasControl => service.modelHasControl;
+  @override
+  String? get sessionId => service.session?.sessionId;
   @override
   void takeModelControl() => service.takeModelControl();
   @override

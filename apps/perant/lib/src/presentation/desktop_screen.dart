@@ -9,6 +9,7 @@ import 'package:perant_platform/perant_platform.dart';
 
 import '../application/shared_desktop_service.dart';
 import '../application/workspace_controller.dart';
+import '../data/workspace_state.dart' show ChatRole;
 import 'install_storage.dart';
 import 'theme.dart';
 import 'computer_browser_screen.dart';
@@ -27,9 +28,15 @@ const _desktopSizes = [
   _DesktopSize('大屏桌面', 1280, 800, '适合平板、外接屏或更大的工作区'),
 ];
 
+typedef DesktopHandback = ({
+  String sessionId,
+  TextEditingController instruction,
+});
+
 class DesktopScreen extends StatefulWidget {
-  const DesktopScreen({super.key, required this.controller});
+  const DesktopScreen({super.key, required this.controller, this.onHandback});
   final WorkspaceController controller;
+  final ValueChanged<DesktopHandback>? onHandback;
   @override
   State<DesktopScreen> createState() => _DesktopScreenState();
 }
@@ -37,6 +44,7 @@ class DesktopScreen extends StatefulWidget {
 class _DesktopScreenState extends State<DesktopScreen>
     with WidgetsBindingObserver {
   final _text = TextEditingController();
+  final _instruction = TextEditingController();
   final _keyboardFocus = FocusNode();
   final _transform = TransformationController();
   final _imageKey = GlobalKey();
@@ -53,6 +61,7 @@ class _DesktopScreenState extends State<DesktopScreen>
   bool _zoom = false;
   bool _keyboard = false;
   bool _sendingText = false;
+  (String?, String)? _instructionFor;
   bool _rightClick = false;
   bool _foreground = true;
   bool _viewerRequested = false;
@@ -62,6 +71,8 @@ class _DesktopScreenState extends State<DesktopScreen>
   String? _inputError;
   WorkspaceController get controller => widget.controller;
   SharedDesktopService get desktop => controller.desktop;
+  (String?, String) get _currentDesk =>
+      (desktop.session?.sessionId, controller.activeConversation.id);
   bool get _manual =>
       !controller.isSending &&
       !desktop.modelHasControl &&
@@ -236,6 +247,7 @@ class _DesktopScreenState extends State<DesktopScreen>
     _releaseImages();
     unawaited(desktop.setViewerVisible(false));
     _text.dispose();
+    _instruction.dispose();
     _keyboardFocus.dispose();
     _transform.dispose();
     super.dispose();
@@ -275,6 +287,30 @@ class _DesktopScreenState extends State<DesktopScreen>
       }
     });
     if (mounted) setState(() => _sendingText = false);
+  }
+
+  void _takeOver() {
+    _instructionFor = _currentDesk;
+    _instruction.text = controller.messages
+        .lastWhere((m) => m.role == ChatRole.user)
+        .text;
+    controller.cancelActiveTask();
+  }
+
+  void _handBack() {
+    if (_sendingText || _text.text.isNotEmpty) {
+      if (!_keyboard) _toggleKeyboard();
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('请先发送或清空桌面输入框里的文字，再交回小蚁。')));
+      return;
+    }
+    final id = desktop.session?.sessionId;
+    if (id == null || !_manual) return;
+    _releaseHeldPointer();
+    if (_instructionFor != _currentDesk) _instruction.clear();
+    _instructionFor = _currentDesk;
+    widget.onHandback!((sessionId: id, instruction: _instruction));
   }
 
   Future<void> _stop() async {
@@ -991,6 +1027,7 @@ class _DesktopScreenState extends State<DesktopScreen>
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([desktop, controller]),
     builder: (context, _) => Scaffold(
+      resizeToAvoidBottomInset: _keyboard,
       appBar: _fullscreen
           ? null
           : AppBar(
@@ -1002,10 +1039,16 @@ class _DesktopScreenState extends State<DesktopScreen>
                 if (controller.isContainerTaskRunning)
                   TextButton.icon(
                     onPressed: controller.canCancelActiveTask
-                        ? controller.cancelActiveTask
+                        ? _takeOver
                         : null,
                     icon: const Icon(Icons.pan_tool_outlined, size: 18),
                     label: const Text('接管'),
+                  )
+                else if (_manual && widget.onHandback != null)
+                  TextButton.icon(
+                    onPressed: _handBack,
+                    icon: const Icon(Icons.play_arrow_outlined, size: 18),
+                    label: const Text('交回小蚁'),
                   ),
                 IconButton(
                   tooltip: '全屏查看',

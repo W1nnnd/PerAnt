@@ -91,6 +91,25 @@ final class ContainerTaskRunner {
   static const _afterInput =
       '输入已发送；随附约一秒后的新画面和新的 observation_id，可直接用于下一步。界面尚未变化（例如仍在加载）时，请稍后再调用截图工具。';
 
+  void requireDesktopSession(String id) {
+    if (_desktop().sessionId != id) {
+      throw const ContainerTaskFailure('桌面已关闭或更换，请查看当前画面后再交回。');
+    }
+  }
+
+  Future<ContainerToolResult> captureDesktop(
+    GatewayCancellation cancellation, {
+    String? handbackSessionId,
+  }) async {
+    // A flushed manual key can reach Writer before it repaints the window.
+    if (handbackSessionId != null) await Future<void>.delayed(actionSettle);
+    _check(cancellation);
+    if (handbackSessionId != null) requireDesktopSession(handbackSessionId);
+    final observation = await _desktop().observe();
+    _check(cancellation);
+    return _desktopFrame(observation);
+  }
+
   ContainerToolResult _desktopFrame(
     ContainerDesktopObservation observation, {
     Map<String, Object?>? receipt,
@@ -368,10 +387,7 @@ final class ContainerTaskRunner {
       case 'desktop_capture':
         _keys(arguments, {});
         await onPhase(false);
-        _check(cancellation);
-        final observation = await _desktop().observe();
-        _check(cancellation);
-        return _desktopFrame(observation);
+        return captureDesktop(cancellation);
       case 'desktop_action':
         _keys(arguments, {
           'observation_id',

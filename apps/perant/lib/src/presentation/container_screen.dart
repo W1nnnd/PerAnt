@@ -14,8 +14,9 @@ import 'theme.dart';
 
 /// A native file workbench over the same /workspace used by PRoot and tools.
 class ContainerScreen extends StatefulWidget {
-  const ContainerScreen({super.key, required this.controller});
+  const ContainerScreen({super.key, required this.controller, this.onHandback});
   final WorkspaceController controller;
+  final ValueChanged<DesktopHandback>? onHandback;
 
   @override
   State<ContainerScreen> createState() => _ContainerScreenState();
@@ -55,7 +56,12 @@ class _ContainerScreenState extends State<ContainerScreen> {
   Future<void> _showDesktop() async {
     await Navigator.push<void>(
       context,
-      MaterialPageRoute(builder: (_) => DesktopScreen(controller: controller)),
+      MaterialPageRoute(
+        builder: (_) => DesktopScreen(
+          controller: controller,
+          onHandback: widget.onHandback,
+        ),
+      ),
     );
     if (mounted) await _refresh();
   }

@@ -7,13 +7,18 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart' show RenderImage;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perant/src/application/shared_desktop_service.dart';
 import 'package:perant/src/application/workspace_controller.dart';
 import 'package:perant/src/data/credential_store.dart';
 import 'package:perant/src/data/workspace_state.dart';
+import 'package:perant/src/perant_app.dart';
 import 'package:perant/src/presentation/desktop_screen.dart';
 import 'package:perant/src/presentation/theme.dart';
+import 'package:perant_core/perant_core.dart';
+import 'package:perant_gateway/perant_gateway.dart';
 import 'package:perant_platform/perant_platform.dart';
 
 /// Service ownership/cancellation tests. Native lifecycle is a MethodChannel
@@ -115,6 +120,188 @@ void main() {
     messenger.setMockMethodCallHandler(methods, null);
     messenger.setMockMethodCallHandler(events, null);
   });
+
+  for (final entry in ['电脑', '对话', '工作文件']) {
+    testWidgets(
+      '交回小蚁 from $entry keeps drafts and sends a fresh RFB frame only on approval',
+      (tester) async {
+        await _setViewerSize(tester, const Size(390, 844));
+        addTearDown(() => _resetViewerSize(tester));
+        final requests = <String>[];
+        final oldReply = Completer<void>();
+        final client = MockClient((request) async {
+          requests.add(request.body);
+          if (entry == '电脑' && requests.length == 1) await oldReply.future;
+          return http.Response.bytes(
+            utf8.encode(
+              'data: {"choices":[{"index":0,"delta":{"role":"assistant","content":"已核对。"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n',
+            ),
+            200,
+            headers: {'content-type': 'text/event-stream; charset=utf-8'},
+          );
+        });
+        final controller = WorkspaceController(
+          persistence: MemoryWorkspacePersistence(),
+          credentials: MemoryCredentialStore(),
+          gateway: OpenAiGateway(client: client),
+        );
+        try {
+          await controller.initialize();
+          await controller.configure(
+            ProviderProfile(
+              id: 'handoff',
+              displayName: '测试视觉模型',
+              baseUrl: Uri.parse('https://example.invalid/v1'),
+              protocol: ApiProtocol.chatCompletions,
+              modelId: 'test-vision',
+              storageKeyRef: 'credential:handoff',
+            ),
+            'fixture-key',
+          );
+          await tester.pumpWidget(PerantApp(controller: controller));
+          await tester.pumpAndSettle();
+          final chat = find.byKey(const ValueKey('chat-composer'));
+          const draft = '保留在普通聊天里的草稿';
+          await tester.enterText(chat, draft);
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          if (entry == '对话') {
+            await tester.tap(find.byTooltip('快捷指令'));
+            await tester.pumpAndSettle();
+            await tester.ensureVisible(find.text('查看电脑'));
+            await tester.tap(find.text('查看电脑'));
+          } else {
+            await tester.tap(find.byTooltip('电脑'));
+            await tester.pumpAndSettle();
+            final launch = find.byKey(
+              ValueKey(
+                entry == '工作文件'
+                    ? 'computer-workspace-files'
+                    : 'computer-workspace-view-desktop',
+              ),
+            );
+            await tester.ensureVisible(launch);
+            await tester.tap(launch);
+            if (entry == '工作文件') {
+              await tester.pumpAndSettle();
+              await tester.tap(find.text('查看模型电脑'));
+            }
+          }
+          await tester.pumpAndSettle();
+          await _waitForViewerImage(tester);
+          const original = '把标题改为周报，并补上摘要';
+          if (entry == '电脑') {
+            final pending = controller.send(
+              original,
+              cloudApproved: true,
+              containerEnabled: true,
+            );
+            await tester.pump();
+            await tester.runAsync(
+              () => server.waitFor(() => requests.isNotEmpty),
+            );
+            await tester.tap(find.text('接管'));
+            oldReply.complete();
+            await tester.pump();
+            await pending;
+            await tester.pumpAndSettle();
+            await tester.tap(
+              find.byKey(const ValueKey('desktop-toggle-keyboard')),
+            );
+            await tester.pump();
+            final input = find.byKey(const ValueKey('desktop-text-input'));
+            await tester.enterText(input, 'A');
+            await tester.tap(find.text('交回小蚁'));
+            await tester.pump();
+            expect(tester.widget<TextField>(input).controller!.text, 'A');
+            expect(find.text('授权并交回'), findsNothing);
+            await tester.tap(find.byTooltip('发送桌面文字'));
+            await tester.runAsync(
+              () => server.waitFor(() => server.input.isNotEmpty),
+            );
+            await tester.pumpAndSettle();
+          }
+          final count = requests.length;
+          await tester.tap(find.text('交回小蚁'));
+          await tester.pumpAndSettle();
+          expect(find.text('测试视觉模型 · test-vision'), findsOneWidget);
+          expect(find.text('example.invalid'), findsOneWidget);
+          final instruction = find.byType(TextFormField);
+          String instructionText() =>
+              tester.widget<TextFormField>(instruction).controller!.text;
+          expect(instructionText(), entry == '电脑' ? original : '');
+          await tester.enterText(instruction, '等我核对完标题');
+          await tester.tap(find.text('留在桌面'));
+          await tester.pumpAndSettle();
+          expect(find.text('交回小蚁'), findsOneWidget);
+          expect(requests, hasLength(count));
+          await tester.tap(find.text('交回小蚁'));
+          await tester.pumpAndSettle();
+          expect(instructionText(), '等我核对完标题');
+          if (entry != '电脑') {
+            await tester.enterText(instruction, '');
+            await tester.tap(find.text('授权并交回'));
+            await tester.pump();
+            expect(find.text('请写下希望小蚁继续做的事。'), findsOneWidget);
+          }
+          if (entry == '电脑') {
+            await tester.showKeyboard(instruction);
+            tester.testTextInput.updateEditingValue(
+              const TextEditingValue(
+                text: 'zhai',
+                selection: TextSelection.collapsed(offset: 4),
+                composing: TextRange(start: 0, end: 4),
+              ),
+            );
+            await tester.pump();
+            await tester.tap(find.text('授权并交回'));
+            await tester.pump();
+            expect(find.text('请先选定输入法候选词。'), findsOneWidget);
+          }
+          const next = '保留我改好的标题，只补上摘要';
+          await tester.enterText(instruction, next);
+          if (entry == '对话') {
+            await _setViewerSize(tester, const Size(844, 390));
+            tester.view.viewInsets = const FakeViewPadding(bottom: 245);
+            addTearDown(tester.view.resetViewInsets);
+            await tester.pumpAndSettle();
+            await tester.ensureVisible(find.text('授权并交回'));
+            expect(
+              tester.getBottomRight(find.text('授权并交回')).dy,
+              lessThanOrEqualTo(145),
+            );
+          }
+          expect(requests, hasLength(count));
+          final frames = server.fullRequests;
+          await tester.tap(find.text('授权并交回'));
+          if (entry == '对话') {
+            tester.view.resetViewInsets();
+            await _setViewerSize(tester, const Size(390, 844));
+          }
+          await tester.pumpAndSettle();
+          for (var i = 0; i < 100 && controller.isSending; i++) {
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 5)),
+            );
+            await tester.pump(const Duration(milliseconds: 50));
+          }
+          expect(requests, hasLength(count + 1), reason: controller.error);
+          expect(requests.last, contains(next));
+          expect(requests.last, contains('observation_id=desktop-frame-'));
+          expect(requests.last, isNot(contains(draft)));
+          expect(requests.last, contains('data:image/png;base64,'));
+          expect(server.fullRequests, greaterThan(frames));
+          expect(desktopStarts, hasLength(1));
+          expect(tester.widget<TextField>(chat).controller!.text, draft);
+          expect(controller.messages.last.text, '已核对。');
+        } finally {
+          if (!oldReply.isCompleted) oldReply.complete();
+          await _closeViewer(tester, controller);
+          client.close();
+        }
+      },
+    );
+  }
 
   test('reveal uses the current visible manual desktop and rejects a change of owner', () async {
     const path = '/workspace/web-12345678-1234-1234-1234-123456789abc.md';

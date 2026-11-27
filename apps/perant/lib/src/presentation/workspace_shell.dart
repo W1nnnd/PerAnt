@@ -565,26 +565,36 @@ class _WorkspaceShellState extends State<WorkspaceShell>
     }
   }
 
-  Future<void> _send() async {
-    final text = _composer.text.trim();
-    if (text.isEmpty || _mutationBusy || controller.isTesting || _authorizing)
+  Future<void> _send([DesktopHandback? handback]) async {
+    var text = _composer.text.trim();
+    if ((handback == null && text.isEmpty) ||
+        _mutationBusy ||
+        controller.isTesting ||
+        _authorizing)
       return;
     if (!controller.canChat) {
       _composerFocus.unfocus();
+      if (handback != null)
+        Navigator.of(context).popUntil((route) => route.isFirst);
       setState(() => _section = 3);
-      _toast('先连接你的模型，输入的文字会保留。');
+      _toast(
+        handback == null ? '先连接你的模型，输入的文字会保留。' : '连接支持图像和工具的模型后，可回到电脑继续交接。',
+      );
       return;
     }
     final selected = controller.profile!;
-    var useContainer = _containerEnabled && _containerIntentText == text;
+    final conversation = controller.activeConversation.id;
+    var useContainer =
+        handback != null || (_containerEnabled && _containerIntentText == text);
     var remember = false;
     if (!_hasChatGrant || useContainer) {
       _composerFocus.unfocus();
       _authorizing = true;
       bool? approved;
       try {
+        final instruction = GlobalKey<FormFieldState<String>>();
         approved = await _sheet<bool>(
-          title: '允许本次任务使用云端模型？',
+          title: handback == null ? '允许本次任务使用云端模型？' : '交回给小蚁',
           child: StatefulBuilder(
             builder: (c, update) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -601,23 +611,43 @@ class _WorkspaceShellState extends State<WorkspaceShell>
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  '将要发送',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: PerantColors.soft,
-                    borderRadius: BorderRadius.circular(14),
+                if (handback != null)
+                  TextFormField(
+                    key: instruction,
+                    controller: handback.instruction,
+                    minLines: 1,
+                    maxLines: 3,
+                    maxLength: 20000,
+                    decoration: const InputDecoration(
+                      labelText: '接下来要做什么',
+                      hintText: '例如：保留我改好的标题，给这份文档补上摘要',
+                      helperText: '授权后会先截取此刻的桌面画面。',
+                    ),
+                    validator: (value) {
+                      if (!handback.instruction.value.composing.isCollapsed)
+                        return '请先选定输入法候选词。';
+                      return value!.trim().isEmpty ? '请写下希望小蚁继续做的事。' : null;
+                    },
+                  )
+                else ...[
+                  const Text(
+                    '将要发送',
+                    style: TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  child: Text(
-                    text,
-                    maxLines: 6,
-                    overflow: TextOverflow.ellipsis,
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: PerantColors.soft,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      text,
+                      maxLines: 6,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
+                ],
                 const SizedBox(height: 14),
                 Text(
                   useContainer
@@ -628,19 +658,20 @@ class _WorkspaceShellState extends State<WorkspaceShell>
                     color: PerantColors.muted,
                   ),
                 ),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('允许模型操作容器电脑'),
-                  subtitle: const Text(
-                    '桌面与浏览器操作、截图及共享文件',
-                    style: TextStyle(fontSize: 12),
+                if (handback == null)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('允许模型操作容器电脑'),
+                    subtitle: const Text(
+                      '桌面与浏览器操作、截图及共享文件',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    value: useContainer,
+                    onChanged: (v) => update(() {
+                      useContainer = v == true;
+                      if (useContainer) remember = false;
+                    }),
                   ),
-                  value: useContainer,
-                  onChanged: (v) => update(() {
-                    useContainer = v == true;
-                    if (useContainer) remember = false;
-                  }),
-                ),
                 if (!useContainer)
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
@@ -661,11 +692,15 @@ class _WorkspaceShellState extends State<WorkspaceShell>
           actions: [
             OutlinedButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('改一改再发'),
+              child: Text(handback == null ? '改一改再发' : '留在桌面'),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('授权并发送'),
+              onPressed: () {
+                if (handback == null || instruction.currentState!.validate()) {
+                  Navigator.pop(context, true);
+                }
+              },
+              child: Text(handback == null ? '授权并发送' : '授权并交回'),
             ),
           ],
         );
@@ -673,7 +708,7 @@ class _WorkspaceShellState extends State<WorkspaceShell>
         _authorizing = false;
       }
       if (approved != true || !mounted) {
-        if (mounted)
+        if (mounted && handback == null)
           setState(() {
             _containerEnabled = false;
             _containerIntentText = null;
@@ -681,11 +716,18 @@ class _WorkspaceShellState extends State<WorkspaceShell>
         return;
       }
       if (!identical(selected, controller.profile) ||
+          conversation != controller.activeConversation.id ||
           !controller.canChat ||
           _mutationBusy) {
         _toast('模型或任务状态已变化，请重新确认后发送。');
         return;
       }
+      if (handback != null &&
+          handback.sessionId != controller.desktop.session?.sessionId) {
+        _toast('桌面已更换，请查看当前画面后再交回。');
+        return;
+      }
+      if (handback != null) text = handback.instruction.text.trim();
     }
     if (remember && !useContainer) {
       _chatGrantProfile = selected;
@@ -697,7 +739,13 @@ class _WorkspaceShellState extends State<WorkspaceShell>
       _resting = false;
       _quickOpen = false;
     });
-    _composer.clear();
+    if (handback == null) {
+      _composer.clear();
+    } else {
+      unawaited(controller.desktop.setViewerVisible(false));
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      setState(() => _section = 0);
+    }
     _composerFocus.unfocus();
     unawaited(_haptic());
     try {
@@ -705,12 +753,13 @@ class _WorkspaceShellState extends State<WorkspaceShell>
         text,
         cloudApproved: true,
         containerEnabled: useContainer,
+        handbackSessionId: handback?.sessionId,
         approveContainerCommand: _approveContainerCommand,
       );
     } catch (_) {
       if (mounted) {
         _toast('任务未能开始，请保留文字后重试。');
-        _composer.text = text;
+        if (handback == null) _composer.text = text;
       }
     } finally {
       final pending = _commandDecision;
@@ -812,11 +861,16 @@ class _WorkspaceShellState extends State<WorkspaceShell>
   }
 
   Future<void> _showContainer() => Navigator.of(context).push<void>(
-    MaterialPageRoute(builder: (_) => ContainerScreen(controller: controller)),
+    MaterialPageRoute(
+      builder: (_) =>
+          ContainerScreen(controller: controller, onHandback: _send),
+    ),
   );
 
   Future<void> _showDesktop() => Navigator.of(context).push<void>(
-    MaterialPageRoute(builder: (_) => DesktopScreen(controller: controller)),
+    MaterialPageRoute(
+      builder: (_) => DesktopScreen(controller: controller, onHandback: _send),
+    ),
   );
 
   Future<void> _showRuntime() async {
@@ -955,39 +1009,48 @@ class _WorkspaceShellState extends State<WorkspaceShell>
         20,
         20 + MediaQuery.viewInsetsOf(sheetContext).bottom,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+      child: LayoutBuilder(
+        builder: (_, space) {
+          final compact = space.maxHeight < 180;
+          final contents = Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-              IconButton(
-                tooltip: '关闭弹层',
-                onPressed: () => Navigator.pop(sheetContext),
-                icon: const Icon(Icons.close, size: 20),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Flexible(child: SingleChildScrollView(child: child)),
-          if (actions.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                for (var i = 0; i < actions.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 10),
-                  Expanded(child: actions[i]),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: '关闭弹层',
+                    onPressed: () => Navigator.pop(sheetContext),
+                    icon: const Icon(Icons.close, size: 20),
+                  ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              if (compact)
+                child
+              else
+                Flexible(child: SingleChildScrollView(child: child)),
+              if (actions.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    for (var i = 0; i < actions.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 10),
+                      Expanded(child: actions[i]),
+                    ],
+                  ],
+                ),
               ],
-            ),
-          ],
-        ],
+            ],
+          );
+          return compact ? SingleChildScrollView(child: contents) : contents;
+        },
       ),
     ),
   );

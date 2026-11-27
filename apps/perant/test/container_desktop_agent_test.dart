@@ -25,6 +25,8 @@ final class _Desktop implements ContainerDesktopAgent {
   @override
   bool modelHasControl = false;
   bool running = true;
+  @override
+  String? get sessionId => running ? 'fixture-desktop' : null;
   int starts = 0;
   int stops = 0;
   int captures = 0;
@@ -32,6 +34,8 @@ final class _Desktop implements ContainerDesktopAgent {
   int grants = 0;
   int releases = 0;
   String? observation;
+  Uint8List pixels = _fixturePng;
+  void Function()? onGrant;
   Completer<void>? inputGate;
   final inputEntered = Completer<void>();
   final actions = <String>[];
@@ -40,6 +44,7 @@ final class _Desktop implements ContainerDesktopAgent {
     modelHasControl = true;
     grants++;
     observation = null;
+    onGrant?.call();
   }
 
   @override
@@ -75,7 +80,7 @@ final class _Desktop implements ContainerDesktopAgent {
       id: observation!,
       width: 1024,
       height: 640,
-      png: Uint8List.fromList(_fixturePng),
+      png: Uint8List.fromList(pixels),
       capturedAt: DateTime.utc(2026, 11, 13, 8, captures),
     );
   }
@@ -280,6 +285,71 @@ void main() {
   }
 
   for (final protocol in ApiProtocol.values) {
+    test(
+      '$protocol handback sends the edited screen before the first model action',
+      () async {
+        final desktop = _Desktop()..captures = 1;
+        final painted = Uint8List.fromList([..._fixturePng, 17]);
+        desktop.onGrant = () {
+          Timer(
+            const Duration(milliseconds: 20),
+            () => desktop.pixels = painted,
+          );
+        };
+        final payloads = <String>[];
+        final controller = await launch(
+          desktop,
+          MockClient((request) async {
+            payloads.add(request.body);
+            return _response(
+              payloads.length == 1
+                  ? _tool(protocol, 'continue', 'desktop_action', {
+                      'observation_id': 'fixture-observation-2',
+                      'action': 'key',
+                      'key': 'Tab',
+                    })
+                  : _text(protocol),
+            );
+          }),
+          protocol: protocol,
+        );
+        await controller.send(
+          '保留我改过的标题',
+          cloudApproved: true,
+          containerEnabled: true,
+          handbackSessionId: 'fixture-desktop',
+        );
+        expect(payloads, hasLength(2));
+        expect(
+          payloads.first,
+          contains('observation_id=fixture-observation-2'),
+        );
+        expect(
+          payloads.first,
+          contains('data:image/png;base64,${base64Encode(painted)}'),
+        );
+        expect(
+          payloads.first,
+          contains(
+            protocol == ApiProtocol.responses ? '"input_image"' : '"image_url"',
+          ),
+        );
+        expect(
+          payloads.last,
+          isNot(contains('observation_id=fixture-observation-2')),
+        );
+        expect(desktop.inputSent, 1);
+        final receipt = controller.containerActions.last;
+        expect(receipt.tool, 'desktop_capture');
+        expect(receipt.output, contains('fixture-observation-2'));
+        expect(
+          controller.tasks.single.cloudAuthorization!.currentSources,
+          contains(SourceVersion(sourceId: receipt.id, version: '1')),
+        );
+        expect(controller.tasks.single.status, TaskStatus.completed);
+      },
+    );
+
     test(
       '$protocol emits true vision image input, retains call receipts and drops old screenshots',
       () async {
@@ -543,6 +613,52 @@ void main() {
       ContainerActionStatus.denied,
     );
   });
+  test(
+    'replaced desktop or revoked handback sends no image or action',
+    () async {
+      for (final change in [
+        'before capture',
+        'while preparing image',
+        'user takeover',
+      ]) {
+        final desktop = _Desktop();
+        var requests = 0;
+        late WorkspaceController controller;
+        controller = await launch(
+          desktop,
+          MockClient((_) async {
+            requests++;
+            return _response(_text(ApiProtocol.chatCompletions));
+          }),
+          annotator: (png) async {
+            if (change == 'user takeover') {
+              controller.cancelActiveTask();
+            } else {
+              desktop.running = false;
+            }
+            return AnnotatedScreenshot(png);
+          },
+        );
+        await controller.send(
+          '仅继续原桌面',
+          cloudApproved: true,
+          containerEnabled: true,
+          handbackSessionId: change == 'before capture'
+              ? 'old-desktop'
+              : 'fixture-desktop',
+        );
+        expect(requests, 0);
+        expect(desktop.captures, change == 'before capture' ? 0 : 1);
+        expect(desktop.starts, 0);
+        expect(desktop.inputSent, 0);
+        expect(
+          controller.tasks.single.status,
+          change == 'user takeover' ? TaskStatus.cancelled : TaskStatus.failed,
+        );
+      }
+    },
+  );
+
   for (final protocol in ApiProtocol.values) {
     test('$protocol appends batch screenshots only after every tool result', () async {
       final desktop = _Desktop();

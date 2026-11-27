@@ -256,10 +256,16 @@ final class SharedDesktopService extends ChangeNotifier {
   Future<DesktopObservation> observe() async {
     if (!modelHasControl) throw StateError('尚未取得本次桌面操作授权。');
     final control = _controlGeneration;
+    final target = session;
     await _input.catchError((Object _) {});
+    if (target != null && !identical(session, target)) {
+      throw StateError('桌面已更换，请重新查看画面。');
+    }
     final screenshot = await _connection((client) => client.capture());
     _alive();
-    if (!modelHasControl || control != _controlGeneration)
+    if (!modelHasControl ||
+        control != _controlGeneration ||
+        (target != null && !identical(session, target)))
       throw StateError('模型已停止，桌面截图未发布。');
     final png = screenshot.encodePng();
     if (png.length > 650 * 1024) throw StateError('桌面截图超过本轮大小限制，请降低桌面分辨率后重试。');
