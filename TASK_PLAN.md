@@ -324,7 +324,8 @@ SQLite 默认分词不足以直接完成中文搜索，不能把 FTS 当作语�
 - [ ] **M1-03** 实现 Chat Completions/Responses 统一事件和供应商参数配置，完成流式输出及两轮工具调用。
   - [x] Chat Completions / Responses 统一流式事件、取消与脱敏错误；两协议多轮工具往返并保留续接上下文（宿主测试，模拟 HTTP）。
   - [x] 两种协议均可从高级设置下发经范围校验的 temperature 与 top_p。其余扩展项未开放。
-  - [x] 一家真实供应商的流式、多轮与工具调用：DeepSeek `deepseek-chat`，Chat Completions（0.0.1；网关 `tool/live_check.dart` 5 项与模拟器应用内实测）。Responses 协议和其他供应商未测。
+  - [x] DeepSeek `deepseek-chat` 通过 Chat Completions 的 5 项网关检查，并完成模拟器应用内实测（0.0.1）。
+  - [x] 网关 0.1.1 在同一本机 Qwen3-VL-8B-Instruct 服务上分别通过 Chat Completions 和 Responses 的 5 项检查，覆盖流式文本、多轮上下文及工具结果往返。[网关实测记录](packages/perant_gateway/README.md#真实服务检查)
 - [ ] **M1-04** 实现任务状态机、逐任务云授权、命令取消、结果落盘及中断恢复。
   - [x] 任务状态机与合法迁移；云授权绑定任务、服务、模型与来源版本；请求和命令取消；每步结果落盘（宿主测试）。
   - [x] 0.0.11 的本机离线纪要逐步保存分段与汇总。4 GB Android 模拟器中，进程终止后复用两步并完成六步，草稿只保存一次。

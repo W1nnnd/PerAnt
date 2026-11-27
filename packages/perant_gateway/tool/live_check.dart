@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// Live provider check. Sends real, billable requests with a fixed non-private
+// Live provider check. Sends real requests with a fixed non-private
 // prompt set. The key is read from the environment and is never printed.
 //
 //   PERANT_LIVE_API_KEY=... PERANT_LIVE_MODEL=deepseek-flash \
@@ -56,6 +56,20 @@ final class _Turn {
   Duration elapsed = Duration.zero;
   int reasoningCharacters = 0;
   Object? error;
+
+  List<Map<String, Object?>> get replay {
+    final items = switch (completion?.continuation) {
+      {'assistantMessage': final Map<String, Object?> message} => [message],
+      {'response': {'output': final List output}} =>
+        output.cast<Map<String, Object?>>(),
+      _ => <Map<String, Object?>>[],
+    };
+    if (_verbose && items.isNotEmpty) {
+      stdout.writeln(
+          '  stored keys: ${items.map((item) => item.keys.join(', ')).join(' | ')}');
+    }
+    return items;
+  }
 }
 
 Future<_Turn> _run(
@@ -95,10 +109,10 @@ Future<_Turn> _run(
   return turn;
 }
 
-var _failures = 0;
+var _passed = 0;
 
 void _report(String name, bool ok, String detail) {
-  if (!ok) _failures++;
+  if (ok) _passed++;
   stdout.writeln('${ok ? 'PASS' : 'FAIL'}  $name  $detail');
 }
 
@@ -132,7 +146,8 @@ Future<void> main() async {
     'endpoint ${configuration.endpoint}  model $model  ${protocol.name}',
   );
 
-  String why(_Turn turn) => '${turn.error ?? 'no completion'}'
+  String why(_Turn turn) =>
+      '${turn.error ?? (turn.completion == null ? 'no completion' : 'unexpected response')}'
       '${client.lastRejection == null ? '' : ' | ${client.lastRejection}'}';
 
   try {
@@ -157,10 +172,7 @@ Future<void> main() async {
       );
     }
 
-    if (protocol != GatewayProtocol.chatCompletions) return;
-
-    // 2. Two chat turns; the second replays the stored assistant message the
-    //    way the app keeps protocol history.
+    // Replay the first turn in the representation returned by the protocol.
     client.lastRejection = null;
     final history = <Map<String, Object?>>[
       {'role': 'user', 'content': '用一句话介绍杭州。'},
@@ -171,7 +183,8 @@ Future<void> main() async {
       key,
       GatewayRequest(input: history),
     );
-    final firstOk = first.completion != null && first.text.trim().isNotEmpty;
+    final firstOutput = first.replay;
+    final firstOk = firstOutput.isNotEmpty && first.text.trim().isNotEmpty;
     _report(
       'chat turn 1',
       firstOk,
@@ -179,15 +192,9 @@ Future<void> main() async {
     );
     if (_verbose) stdout.writeln('  text: ${first.text}');
     if (firstOk) {
-      final assistant = first.completion!.continuation['assistantMessage'];
       history
-        ..add(Map<String, Object?>.from(assistant! as Map))
+        ..addAll(firstOutput)
         ..add({'role': 'user', 'content': '它在哪个省？只回答省名。'});
-      if (_verbose) {
-        stdout.writeln(
-          '  stored keys: ${(assistant as Map).keys.join(', ')}',
-        );
-      }
       client.lastRejection = null;
       final second = await _run(
         gateway,
@@ -203,7 +210,7 @@ Future<void> main() async {
       );
     }
 
-    // 3. Tool proposal, tool result, final answer.
+    // Return the fixed in-memory note for the expected proposal.
     client.lastRejection = null;
     final tools = [
       GatewayToolDefinition(
@@ -229,9 +236,11 @@ Future<void> main() async {
       key,
       GatewayRequest(input: input, tools: tools),
     );
-    final proposed = proposal.completion != null &&
+    final callOutput = proposal.replay;
+    final proposed = callOutput.isNotEmpty &&
         proposal.calls.length == 1 &&
-        proposal.calls.single.name == 'read_note';
+        proposal.calls.single.name == 'read_note' &&
+        proposal.calls.single.decodeArguments()['name'] == 'plan';
     _report(
       'tool proposal',
       proposed,
@@ -240,19 +249,13 @@ Future<void> main() async {
           : '${why(proposal)} calls=${proposal.calls.length} text=${proposal.text}',
     );
     if (proposed) {
-      final assistant = proposal.completion!.continuation['assistantMessage'];
-      if (_verbose) {
-        stdout.writeln(
-          '  stored keys: ${(assistant! as Map).keys.join(', ')}',
-        );
-      }
+      final id = proposal.calls.single.id;
+      final note = jsonEncode({'ok': true, 'text': '口令是 蓝莓-4821'});
       input
-        ..add(Map<String, Object?>.from(assistant! as Map))
-        ..add({
-          'role': 'tool',
-          'tool_call_id': proposal.calls.single.id,
-          'content': jsonEncode({'ok': true, 'text': '口令是 蓝莓-4821'}),
-        });
+        ..addAll(callOutput)
+        ..add(protocol == GatewayProtocol.responses
+            ? {'type': 'function_call_output', 'call_id': id, 'output': note}
+            : {'role': 'tool', 'tool_call_id': id, 'content': note});
       client.lastRejection = null;
       final answer = await _run(
         gateway,
@@ -271,8 +274,8 @@ Future<void> main() async {
   } finally {
     gateway.close();
     client.close();
-    stdout.writeln(
-        _failures == 0 ? 'LIVE CHECK PASSED' : 'LIVE CHECK FAILED: $_failures');
-    if (_failures != 0) exitCode = 1;
+    final ok = _passed == 5;
+    stdout.writeln('LIVE CHECK ${ok ? 'PASSED' : 'FAILED'}: $_passed/5');
+    if (!ok) exitCode = 1;
   }
 }

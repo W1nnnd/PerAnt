@@ -2,7 +2,7 @@
 
 GPL-3.0-only 的 Dart HTTP/SSE 传输包。支持 OpenAI 格式的 Chat Completions 与 Responses，不依赖界面或原生 Linux。
 
-网关独立使用 `gateway-v<包版本>` 标记源码。当前基线为 [gateway-v0.1.0](https://github.com/W1nnnd/PerAnt/tree/gateway-v0.1.0/packages/perant_gateway)，版本号取自本目录的 `pubspec.yaml`。
+网关独立使用 `gateway-v<包版本>` 标记源码，版本号取自本目录的 `pubspec.yaml`。[gateway-v0.1.1 源码](https://github.com/W1nnnd/PerAnt/tree/gateway-v0.1.1/packages/perant_gateway)
 
 ## 已实现
 
@@ -20,18 +20,26 @@ GPL-3.0-only 的 Dart HTTP/SSE 传输包。支持 OpenAI 格式的 Chat Completi
 
 API Key 通过 `stream`/`testConnection` 参数注入，不写入 `GatewayConfiguration`。请求头中的其他敏感认证方式不属于此版接口；配置头只接受非敏感扩展字段。异常不会包含服务原始响应、地址或 Key。
 
-连接测试会向用户选定服务发送固定的 “Reply with the single word OK.”，没有文件、工具或私人材料；正常 token 费用仍可能产生。`dart test` 只使用本地 MockClient，不需要也不读取任何 API Key。
+连接测试向选定服务发送固定的 “Reply with the single word OK.”。`dart test` 使用模拟 HTTP 客户端和本机回环服务，测试凭据由用例提供。
 
 ## 真实服务检查
 
-`tool/live_check.dart` 用本包向真实服务发送固定的非私人提示，依次检查连接测试、两轮对话（第二轮回放保存的 assistant 消息）、工具提案和工具结果往返。它会产生少量真实 token 费用，Key 只从环境变量读取，不打印、不落盘：
+`tool/live_check.dart` 对两个协议都检查 5 项能力，包括连接、首轮回答、依据上文回答追问、提出 `read_note` 调用、读回测试便签中的口令。Chat Completions 回放原始 assistant 消息，Responses 回放原始 `output` 条目，并用原 `call_id` 交回 `function_call_output`。便签内容固定在内存中。命令显示实际通过项数，只有 `5/5` 才成功退出。
+
+真实服务检查从环境变量读取 Key。使用计费端点时，服务商会按实际请求计费。
 
 ```sh
 cd packages/perant_gateway
 PERANT_LIVE_API_KEY=… PERANT_LIVE_MODEL=deepseek-chat ../../tool/dartw run tool/live_check.dart
 ```
 
-可选 `PERANT_LIVE_BASE_URL`（默认 DeepSeek）、`PERANT_LIVE_PROTOCOL=responses`、`PERANT_LIVE_VERBOSE=1`。请求被拒绝时会输出状态码和服务返回的错误文字，便于定位配置问题。2026-11-16 已用 DeepSeek `deepseek-chat` 的 Chat Completions 跑通全部 5 项；其他供应商和 Responses 协议尚未用真实 Key 验证。
+`PERANT_LIVE_BASE_URL` 默认使用 DeepSeek。指定 `PERANT_LIVE_PROTOCOL=responses` 可切换协议，`PERANT_LIVE_VERBOSE=1` 可查看首轮回答和回放字段。请求被拒绝时，命令会显示 HTTP 状态码和服务返回的错误说明。
+
+| 实测环境 | 协议 | 通过项数 |
+| --- | --- | --- |
+| 2026-11-28，本机 llama.cpp b12816，Qwen3-VL-8B-Instruct Q4_K_M | Chat Completions | 5/5 |
+| 同一服务和模型 | Responses | 5/5 |
+| 2026-11-16，DeepSeek `deepseek-chat` | Chat Completions | 5/5 |
 
 这个包不包含任务编排、云端授权 UI、凭据持久化、供应商自动回退、工具执行循环或文件处理。
 
