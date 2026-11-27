@@ -351,10 +351,7 @@ final class SharedDesktopService extends ChangeNotifier {
     }
 
     if (action == 'type') {
-      if (text == null ||
-          text.runes.length > 2000 ||
-          text.runes.any((rune) => rune < 32 && !{9, 10, 13}.contains(rune)))
-        throw ArgumentError('桌面输入须在 2000 字符以内，控制字符仅支持换行与 Tab。');
+      _checkText(text);
     } else if (action == 'key') {
       desktopKeysym(key ?? '');
       for (final modifier in modifiers) {
@@ -375,19 +372,7 @@ final class SharedDesktopService extends ChangeNotifier {
             _requireObservation(observationId);
             _observationId = null;
             if (action == 'type') {
-              for (final rune in text!.runes) {
-                if (!canContinue()) throw StateError('模型输入已停止。');
-                if (rune == 13) continue;
-                final value = rune == 10
-                    ? 0xff0d
-                    : rune == 9
-                    ? 0xff09
-                    : rune <= 255
-                    ? rune
-                    : 0x01000000 | rune;
-                await client.key(keysym: value, down: true);
-                await client.key(keysym: value, down: false);
-              }
+              await _typeText(client, text!, canContinue);
             } else if (action == 'key') {
               await _key(client, key!, modifiers, canContinue);
             } else if (action == 'move') {
@@ -436,6 +421,32 @@ final class SharedDesktopService extends ChangeNotifier {
     'middle' => 2,
     _ => 1,
   };
+
+  void _checkText(String? text) {
+    if (text == null ||
+        text.runes.length > 2000 ||
+        text.runes.any(
+          (rune) =>
+              (rune < 32 && !const {9, 10, 13}.contains(rune)) ||
+              (rune >= 0xd800 && rune <= 0xdfff),
+        )) {
+      throw ArgumentError('桌面文字最多 2000 个 Unicode 字符，控制字符仅支持换行与 Tab。');
+    }
+  }
+
+  Future<void> _typeText(
+    DesktopRfbClient client,
+    String text,
+    bool Function() canContinue,
+  ) async {
+    for (final rune in text.runes) {
+      if (!canContinue()) throw StateError('桌面输入权已变更。');
+      if (rune != 13) {
+        await client.text(String.fromCharCode(rune), gtkUnicode: true);
+      }
+    }
+  }
+
   Future<void> _key(
     DesktopRfbClient client,
     String key,
@@ -506,32 +517,26 @@ final class SharedDesktopService extends ChangeNotifier {
   }
 
   Future<void> textFromUser(String text) async {
-    if (modelHasControl || _viewer == null || _disposed) return;
-    if (text.runes.length > 2000) throw ArgumentError('文字最多2000字符。');
+    final client = _viewer, control = _controlGeneration;
+    if (client == null || modelHasControl || _disposed) {
+      throw StateError('桌面不可输入。');
+    }
+    _checkText(text);
     _userGeneration++;
     _observationId = null;
-    final client = _viewer!, control = _controlGeneration;
-    _input = _input.catchError((Object _) {}).then((_) async {
-      for (final rune in text.runes) {
-        if (modelHasControl ||
-            _disposed ||
-            control != _controlGeneration ||
-            !identical(client, _viewer))
-          return;
-        if (rune == 13) continue;
-        if (rune < 32 && rune != 9 && rune != 10)
-          throw ArgumentError('不支持的控制字符。');
-        final key = rune == 10
-            ? 0xff0d
-            : rune == 9
-            ? 0xff09
-            : rune <= 255
-            ? rune
-            : 0x01000000 | rune;
-        await client.key(keysym: key, down: true);
-        await client.key(keysym: key, down: false);
-      }
-    });
+    _input = _input
+        .catchError((Object _) {})
+        .then(
+          (_) => _typeText(
+            client,
+            text,
+            () =>
+                !modelHasControl &&
+                !_disposed &&
+                control == _controlGeneration &&
+                identical(client, _viewer),
+          ),
+        );
     await _input;
   }
 

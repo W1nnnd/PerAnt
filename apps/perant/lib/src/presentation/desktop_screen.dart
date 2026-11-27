@@ -52,6 +52,7 @@ class _DesktopScreenState extends State<DesktopScreen>
   int _pointerY = 0;
   bool _zoom = false;
   bool _keyboard = false;
+  bool _sendingText = false;
   bool _rightClick = false;
   bool _foreground = true;
   bool _viewerRequested = false;
@@ -245,16 +246,35 @@ class _DesktopScreenState extends State<DesktopScreen>
     try {
       await action();
       if (mounted && _inputError != null) setState(() => _inputError = null);
-    } catch (_) {
-      if (mounted) setState(() => _inputError = '输入未完成，请核对桌面后重试。');
+    } catch (error) {
+      if (mounted)
+        setState(
+          () => _inputError = error is ArgumentError
+              ? error.message.toString()
+              : '输入中断，请先核对桌面已收到的内容。',
+        );
     }
   }
 
+  bool _canSendText(TextEditingValue draft) =>
+      _manual &&
+      !_sendingText &&
+      draft.text.isNotEmpty &&
+      draft.composing.isCollapsed;
+
   Future<void> _sendText() async {
-    final value = _text.text;
-    if (value.isEmpty || !_manual) return;
-    await _input(() => desktop.textFromUser(value));
-    if (mounted && _inputError == null) _text.clear();
+    final draft = _text.value;
+    if (!_canSendText(draft)) return;
+    setState(() => _sendingText = true);
+    await _input(() async {
+      await desktop.textFromUser(draft.text);
+      if (mounted &&
+          _text.text == draft.text &&
+          _text.value.composing.isCollapsed) {
+        _text.clear();
+      }
+    });
+    if (mounted) setState(() => _sendingText = false);
   }
 
   Future<void> _stop() async {
@@ -608,19 +628,23 @@ class _DesktopScreenState extends State<DesktopScreen>
                 minLines: 1,
                 maxLines: 3,
                 autocorrect: false,
-                enableSuggestions: false,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: '输入到当前窗口',
                   counterText: '',
-                  contentPadding: EdgeInsets.all(12),
+                  errorText: _inputError,
+                  errorMaxLines: 2,
+                  contentPadding: const EdgeInsets.all(12),
                 ),
               ),
             ),
             const SizedBox(width: 8),
-            IconButton.filled(
-              tooltip: '发送桌面文字',
-              onPressed: _manual ? _sendText : null,
-              icon: const Icon(Icons.arrow_upward),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _text,
+              builder: (_, draft, _) => IconButton.filled(
+                tooltip: draft.composing.isCollapsed ? '发送桌面文字' : '请先选定输入法候选词',
+                onPressed: _canSendText(draft) ? _sendText : null,
+                icon: const Icon(Icons.arrow_upward),
+              ),
             ),
             IconButton(
               tooltip: '收起键盘',
@@ -1016,7 +1040,7 @@ class _DesktopScreenState extends State<DesktopScreen>
                   children: [
                     if (!_fullscreen) _statusBar(),
                     Expanded(child: _display()),
-                    if (_inputError != null && !_fullscreen)
+                    if (_inputError != null && !_keyboard && !_fullscreen)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
                         child: Text(

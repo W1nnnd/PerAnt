@@ -536,20 +536,41 @@ final class DesktopRfbClient {
   Future<void> key({required int keysym, required bool down}) {
     if (keysym < 0 || keysym > 0xffffffff)
       throw ArgumentError.value(keysym, 'keysym');
+    return _send(_keyEvent(keysym, down));
+  }
+
+  Uint8List _keyEvent(int keysym, bool down) {
     final event = ByteData(8)
       ..setUint8(0, 4)
       ..setUint8(1, down ? 1 : 0)
       ..setUint32(4, keysym);
-    return _send(event.buffer.asUint8List());
+    return event.buffer.asUint8List();
   }
 
   /// Sends paired X11 key events; no host clipboard or shell interpolation.
-  Future<void> text(String value) {
+  Future<void> text(String value, {bool gtkUnicode = false}) {
     if (value.runes.length > 4096 || utf8.decode(utf8.encode(value)) != value) {
       throw ArgumentError('Desktop text must fit in 4096 Unicode characters.');
     }
     final output = BytesBuilder(copy: false);
+    void stroke(int keysym) {
+      output.add(_keyEvent(keysym, true));
+      output.add(_keyEvent(keysym, false));
+    }
+
     for (final rune in value.runes) {
+      if (gtkUnicode && rune > 127) {
+        // The bundled GTK apps accept Ctrl+Shift+U, hex digits, then Space.
+        // Stable ASCII keys avoid Xvnc recycling a Unicode keycode mid-word.
+        output.add(_keyEvent(0xffe3, true)); // Control_L
+        output.add(_keyEvent(0xffe1, true)); // Shift_L
+        stroke(0x55); // U
+        output.add(_keyEvent(0xffe1, false));
+        output.add(_keyEvent(0xffe3, false));
+        for (final digit in rune.toRadixString(16).codeUnits) stroke(digit);
+        stroke(0x20);
+        continue;
+      }
       final keysym = switch (rune) {
         10 || 13 => 0xff0d,
         9 => 0xff09,
@@ -558,13 +579,7 @@ final class DesktopRfbClient {
         >= 256 => 0x01000000 | rune,
         _ => throw ArgumentError('Unsupported desktop text control character.'),
       };
-      for (final down in [true, false]) {
-        final event = ByteData(8)
-          ..setUint8(0, 4)
-          ..setUint8(1, down ? 1 : 0)
-          ..setUint32(4, keysym);
-        output.add(event.buffer.asUint8List());
-      }
+      stroke(keysym);
     }
     return _send(output.takeBytes());
   }

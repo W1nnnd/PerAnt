@@ -253,6 +253,19 @@ void main() {
   );
 
   test(
+    'invalid pasted text leaves the focused desktop document untouched',
+    () async {
+      await service.setViewerVisible(true);
+      for (final text in ['原文\u0000', '原文\uD800']) {
+        await expectLater(service.textFromUser(text), throwsArgumentError);
+      }
+      await service.keyFromUser('Return');
+      await server.waitFor(() => server.input.length >= 2);
+      expect(server.input, [_key(0xff0d, true), _key(0xff0d, false)]);
+    },
+  );
+
+  test(
     'queued old manual input cannot run after model take/release ownership',
     () async {
       await service.setViewerVisible(true);
@@ -260,11 +273,12 @@ void main() {
       final pointer = service.pointerFromUser(10, 20, 1);
       final text = service.textFromUser('x');
       final shortcut = service.keyFromUser('a', const ['Ctrl']);
+      final rejectedText = expectLater(text, throwsStateError);
       final rejectedKey = expectLater(shortcut, throwsStateError);
       // Change ownership before any queued .then callback can execute.
       service.takeModelControl();
       service.releaseModelControl();
-      await Future.wait([pointer, text, rejectedKey]);
+      await Future.wait([pointer, rejectedText, rejectedKey]);
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(server.input, isEmpty);
     },
@@ -539,27 +553,61 @@ void main() {
         final input = find.byKey(const ValueKey('desktop-text-input'));
         expect(input, findsOneWidget);
         await tester.ensureVisible(input);
-        await tester.enterText(input, 'hello');
-        server.input.clear();
-        final send = find.byTooltip('发送桌面文字');
-        await tester.ensureVisible(send);
-        await tester.tap(send);
-        await tester.runAsync(
-          () => server.waitFor(() => server.input.length == 10),
+        final field = tester.widget<TextField>(input);
+        expect(field.enableSuggestions, isTrue);
+        final draft = field.controller!;
+        tester.testTextInput.updateEditingValue(
+          const TextEditingValue(
+            text: 'ni',
+            selection: TextSelection.collapsed(offset: 2),
+            composing: TextRange(start: 0, end: 2),
+          ),
         );
-        expect(server.input, [
-          for (final rune in 'hello'.runes) ...[
-            _key(rune, true),
-            _key(rune, false),
+        await tester.pump();
+        final send = find.widgetWithIcon(IconButton, Icons.arrow_upward);
+        expect(tester.widget<IconButton>(send).onPressed, isNull);
+        await tester.enterText(input, '你好');
+        await tester.pump();
+        server.input.clear();
+        await tester.ensureVisible(send);
+        final press = tester.widget<IconButton>(send).onPressed!;
+        press();
+        press();
+        draft.text = '下一句';
+        await tester.pump();
+        final typed = [
+          for (final hex in ['4f60', '597d']) ...[
+            _key(0xffe3, true),
+            _key(0xffe1, true),
+            _key(0x55, true),
+            _key(0x55, false),
+            _key(0xffe1, false),
+            _key(0xffe3, false),
+            for (final key in '$hex '.codeUnits) ...[
+              _key(key, true),
+              _key(key, false),
+            ],
           ],
-        ]);
+        ];
+        await tester.runAsync(
+          () => server.waitFor(() => server.input.length >= typed.length),
+        );
+        expect(server.input, typed);
+        expect(draft.text, '下一句');
+        await tester.pump();
+        tester.widget<IconButton>(send).onPressed!();
+        controller.desktop.takeModelControl();
+        controller.desktop.releaseModelControl();
+        await tester.pump();
+        expect(draft.text, '下一句');
+        expect(find.text('输入中断，请先核对桌面已收到的内容。'), findsOneWidget);
         final enter = find.byKey(const ValueKey('desktop-key-enter'));
         await tester.ensureVisible(enter);
         await tester.tap(enter);
         await tester.runAsync(
-          () => server.waitFor(() => server.input.length == 12),
+          () => server.waitFor(() => server.input.length == typed.length + 2),
         );
-        expect(server.input.sublist(10), [
+        expect(server.input.sublist(typed.length), [
           _key(0xff0d, true),
           _key(0xff0d, false),
         ]);

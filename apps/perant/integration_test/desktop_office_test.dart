@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:perant/src/application/shared_desktop_service.dart';
 import 'package:perant_platform/perant_platform.dart';
 
 /// Android-only office acceptance. Outputs must be saved by Writer through
@@ -64,7 +65,9 @@ void main() {
         await linux.bridge.createLinuxDirectory(profile);
         final seed = 'TEMPLATE_' + linux.nonce;
         final draft = 'GUI_CREATED_' + format.toUpperCase() + '_' + linux.nonce;
-        final revision = 'GUI_REOPENED_AND_EDITED_' + linux.nonce;
+        final manual = '人工复核了交付日期' + linux.nonce;
+        final revision = '根据新画面补充交付说明' + linux.nonce;
+        final desktop = SharedDesktopService(linux.bridge);
         await linux.runPython(_createTemplate, [template, format, seed]);
         final originalTemplate = await linux.inspectDocument(template, format);
         expect(originalTemplate['text'], contains(seed));
@@ -126,8 +129,13 @@ void main() {
           await _openWriterFile(viewer, output, profile, ready, linux);
           await _shortcut(viewer, 0xff57, [0xffe3]); // Ctrl+End.
           await _settledFrame(viewer, await viewer.capture());
-          await viewer.text('\n' + revision + '\n');
-          await _shortcut(viewer, 0x73, [0xffe3]); // Ctrl+s.
+          expect((await desktop.start()).sessionId, session.sessionId);
+          final observationMs = await exerciseWriterHandoff(
+            desktop,
+            viewer,
+            manual,
+            revision,
+          );
           final reopenedFormatConfirmed = await _confirmFormat(
             viewer,
             format,
@@ -149,7 +157,11 @@ void main() {
           expect(reopenedWindow['mappedLibreOfficeWindow'], isTrue);
           final savedAgain = await linux.inspectDocument(output, format);
           expect(savedAgain['text'], contains(draft));
-          expect(savedAgain['text'], contains(revision));
+          final text = savedAgain['text'] as String;
+          expect(manual.allMatches(text), hasLength(1));
+          expect(revision.allMatches(text), hasLength(1));
+          expect(text.indexOf(manual), lessThan(text.indexOf(revision)));
+          expect(text, isNot(contains('过期画面输入')));
           expect(savedAgain['text'], isNot(contains(seed)));
           expect(savedAgain['sha256'], isNot(firstSaved['sha256']));
           _record(report, 'writer-gui-' + format + '-roundtrip', {
@@ -178,6 +190,8 @@ void main() {
             'revisedSizeBytes': savedAgain['sizeBytes'],
             'originalTextPreservedAfterReopen': true,
             'revisionFoundInSavedXml': true,
+            'manualChineseBeforeRevision': true,
+            'handbackObservationMs': observationMs,
             'firstForeignFormatWarningClicked': firstFormatConfirmed,
             'reopenedForeignFormatWarningClicked': reopenedFormatConfirmed,
             'foreignFormatConfirmationInput': format == 'docx'
@@ -216,10 +230,52 @@ void main() {
         } finally {
           await viewer?.close();
           await linux.stop(session.sessionId);
+          desktop.dispose();
         }
       },
       timeout: const Timeout(Duration(minutes: 15)),
     );
+  }
+}
+
+Future<int> exerciseWriterHandoff(
+  SharedDesktopService desktop,
+  DesktopRfbClient viewer,
+  String manual,
+  String revision,
+) async {
+  await desktop.setViewerVisible(true);
+  try {
+    expect(desktop.viewerConnected, isTrue, reason: desktop.error);
+    desktop.takeModelControl();
+    final previous = await desktop.observe();
+    desktop.releaseModelControl();
+    await desktop.textFromUser('\n$manual');
+    await _settledFrame(viewer, await viewer.capture());
+    desktop.takeModelControl();
+    await expectLater(
+      desktop.perform(
+        observationId: previous.id,
+        action: 'type',
+        text: '过期画面输入',
+      ),
+      throwsStateError,
+    );
+    final timer = Stopwatch()..start();
+    final fresh = await desktop.observe();
+    timer.stop();
+    expect(fresh.id, isNot(previous.id));
+    await desktop.perform(
+      observationId: fresh.id,
+      action: 'type',
+      text: '\n$revision',
+    );
+    desktop.releaseModelControl();
+    await desktop.keyFromUser('s', ['Ctrl']);
+    return timer.elapsedMilliseconds;
+  } finally {
+    if (desktop.modelHasControl) desktop.releaseModelControl();
+    await desktop.setViewerVisible(false);
   }
 }
 

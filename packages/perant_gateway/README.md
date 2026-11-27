@@ -2,6 +2,8 @@
 
 GPL-3.0-only 的 Dart HTTP/SSE 传输包。支持 OpenAI 格式的 Chat Completions 与 Responses，不依赖界面或原生 Linux。
 
+网关独立使用 `gateway-v<包版本>` 标记源码。当前基线为 [gateway-v0.1.0](https://github.com/W1nnnd/PerAnt/tree/gateway-v0.1.0/packages/perant_gateway)，版本号取自本目录的 `pubspec.yaml`。
+
 ## 已实现
 
 - 流式 UTF-8、CRLF、注释和多行 SSE 解析，以及事件/工具参数大小限制。

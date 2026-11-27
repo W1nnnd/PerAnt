@@ -28,6 +28,7 @@ export GTK_USE_PORTAL=0 GSETTINGS_BACKEND=keyfile NO_AT_BRIDGE=1
 export GIO_USE_VFS=local GIO_USE_VOLUME_MONITOR=unix
 export DESKTOP_SESSION=xfce XDG_CURRENT_DESKTOP=XFCE XDG_SESSION_DESKTOP=xfce
 export XDG_SESSION_TYPE=x11 GDK_BACKEND=x11 XDG_MENU_PREFIX=xfce-
+export GTK_IM_MODULE=gtk-im-context-simple
 export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/perant-desktop/bus
 mkdir -p /tmp/.X11-unix "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME"
 chmod 1777 /tmp /tmp/.X11-unix
