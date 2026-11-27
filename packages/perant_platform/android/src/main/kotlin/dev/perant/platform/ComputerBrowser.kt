@@ -774,7 +774,7 @@ internal class ComputerBrowserRuntime(context: Context) : MethodChannel.MethodCa
                         val encoded = JSONObject.quote(text)
                         current.view.evaluateJavascript("(function(){var e=document.activeElement;if(!e||!(e.tagName==='INPUT'||e.tagName==='TEXTAREA'||e.isContentEditable))return false;return document.execCommand('insertText',false,$encoded);})()") { value ->
                             if (value == "true") done()
-                            else finish(current, pending) { pending.error("input_unavailable", "请先点击网页中的可编辑输入框。") }
+                            else finish(current, pending) { pending.error("input_unavailable", "输入框尚未获得焦点，文字没有输入。请重新观察页面，再点击输入框或使用 Tab 移动焦点。") }
                         }
                     }
                 }

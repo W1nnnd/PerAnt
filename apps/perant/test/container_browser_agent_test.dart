@@ -961,61 +961,90 @@ void main() {
     },
   );
 
-  test('browser URL and image validation reject unsupported inputs before side effects', () async {
-    final browser = _Browser()..running = true;
-    final runner = ContainerTaskRunner(
-      PerantPlatformBridge(),
-      browser: browser,
-    );
-    runner.takeModelControl();
-    addTearDown(runner.dispose);
-    Future<ContainerToolResult> execute(
-      String name,
-      Map<String, Object?> args,
-    ) => runner.execute(
-      call: GatewayToolCall(
-        id: 'validation',
-        name: name,
-        arguments: jsonEncode(args),
-      ),
-      executionId: 'unused',
-      cancellation: GatewayCancellation(),
-      approveCommand: null,
-      onPhase: (_, {write}) async {},
-    );
-    for (final url in [
-      'javascript:alert(1)',
-      'file:///workspace/private',
-      'data:text/html,hello',
-      'https://user:password@example.invalid',
-      'http://@example.invalid',
-      'https://example.invalid/\n',
-      'about:config',
-    ]) {
+  test(
+    'browser navigation and capture respect input, wait and cancellation',
+    () async {
+      final browser = _Browser()..running = true;
+      final runner = ContainerTaskRunner(
+        PerantPlatformBridge(),
+        browser: browser,
+      );
+      runner.takeModelControl();
+      addTearDown(runner.dispose);
+      Future<ContainerToolResult> execute(
+        String name,
+        Map<String, Object?> args, {
+        GatewayCancellation? cancellation,
+      }) => runner.execute(
+        call: GatewayToolCall(
+          id: 'validation',
+          name: name,
+          arguments: jsonEncode(args),
+        ),
+        executionId: 'unused',
+        cancellation: cancellation ?? GatewayCancellation(),
+        approveCommand: null,
+        onPhase: (_, {write}) async {},
+      );
+      for (final url in [
+        'javascript:alert(1)',
+        'file:///workspace/private',
+        'data:text/html,hello',
+        'https://user:password@example.invalid',
+        'http://@example.invalid',
+        'https://example.invalid/\n',
+        'about:config',
+      ]) {
+        await expectLater(
+          execute('browser_open', {'url': url}),
+          throwsA(isA<ContainerTaskFailure>()),
+        );
+      }
+      expect(browser.urls, isEmpty);
+      await execute('browser_open', {'url': 'about:blank'});
+      expect(browser.urls, ['about:blank']);
       await expectLater(
-        execute('browser_open', {'url': url}),
+        execute('browser_capture', {'wait_seconds': 6}),
         throwsA(isA<ContainerTaskFailure>()),
       );
-    }
-    expect(browser.urls, isEmpty);
-    await execute('browser_open', {'url': 'about:blank'});
-    expect(browser.urls, ['about:blank']);
-    browser.frameOverride = Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]);
-    await expectLater(
-      execute('browser_capture', {}),
-      throwsA(isA<ContainerTaskFailure>()),
-    );
-    browser.frameOverride = Uint8List(2097153)..setRange(0, 8, _png);
-    await expectLater(
-      execute('browser_capture', {}),
-      throwsA(isA<ContainerTaskFailure>()),
-    );
-    await expectLater(
-      execute('browser_close', {}),
-      throwsA(isA<ContainerTaskFailure>()),
-    );
-    expect(browser.running, isTrue);
-  });
+      final cancellation = GatewayCancellation();
+      final waiting = execute('browser_capture', {
+        'wait_seconds': 5,
+      }, cancellation: cancellation);
+      await Future<void>.delayed(Duration.zero);
+      cancellation.cancel();
+      await expectLater(
+        waiting.timeout(const Duration(seconds: 1)),
+        throwsA(
+          isA<ContainerTaskFailure>().having(
+            (e) => e.cancelled,
+            'cancelled',
+            true,
+          ),
+        ),
+      );
+      expect(browser.captures, 0);
+      final elapsed = Stopwatch()..start();
+      await execute('browser_capture', {'wait_seconds': 1});
+      expect(elapsed.elapsed, greaterThanOrEqualTo(const Duration(seconds: 1)));
+      expect(browser.captures, 1);
+      browser.frameOverride = Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]);
+      await expectLater(
+        execute('browser_capture', {}),
+        throwsA(isA<ContainerTaskFailure>()),
+      );
+      browser.frameOverride = Uint8List(2097153)..setRange(0, 8, _png);
+      await expectLater(
+        execute('browser_capture', {}),
+        throwsA(isA<ContainerTaskFailure>()),
+      );
+      await expectLater(
+        execute('browser_close', {}),
+        throwsA(isA<ContainerTaskFailure>()),
+      );
+      expect(browser.running, isTrue);
+    },
+  );
   test('browser screenshots report where they sit in the page', () async {
     for (final known in [true, false]) {
       final browser = _Browser()

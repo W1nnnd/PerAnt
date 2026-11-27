@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'browser_form_page.dart';
@@ -10,6 +11,7 @@ const articlePlaceholder = '正文正在发布，请稍候。';
 Future<HttpServer> serveDelayedArticle({
   required Future<String> Function() loadParagraph,
   void Function()? onRendered,
+  void Function()? onDraftEntered,
 }) async {
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   server.listen((request) async {
@@ -42,11 +44,21 @@ window.addEventListener('load', async () => {
           response.headers.contentType = ContentType.html;
           response.write(browserFormPage('manual'));
         case ('POST', '/events'):
-          await request.drain<void>();
+          final body = await utf8.decoder.bind(request).join();
+          if (jsonDecode(body) case {
+            'type': 'input',
+            'nonce': 'manual',
+            'value': '草稿只供本机核对',
+          }) {
+            onDraftEntered?.call();
+          }
           response.statusCode = HttpStatus.noContent;
         default:
           response.statusCode = HttpStatus.notFound;
       }
+      await response.close();
+    } on FormatException {
+      response.statusCode = HttpStatus.badRequest;
       await response.close();
     } on IOException {
       // The test or a manual browser can leave while the paragraph is pending.
@@ -81,11 +93,15 @@ Future<void> withDelayedArticle(
 /// Run with Dart on the host. Forward the printed port with adb reverse to
 /// let a real model navigate the same fixture in the Android app.
 Future<void> main() async {
+  void record(String event) =>
+      stdout.writeln('${DateTime.now().toUtc()} $event');
   final server = await serveDelayedArticle(
     loadParagraph: () async {
       await Future<void>.delayed(const Duration(seconds: 5));
       return '会议决定在周五复核资料，负责人是林青。';
     },
+    onRendered: () => record('article_rendered'),
+    onDraftEntered: () => record('form_draft_matched'),
   );
   stdout.writeln('adb reverse tcp:${server.port} tcp:${server.port}');
   stdout.writeln('http://127.0.0.1:${server.port}/article');

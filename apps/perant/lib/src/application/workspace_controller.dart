@@ -1174,7 +1174,7 @@ final class WorkspaceController extends ChangeNotifier {
       await _save();
       _checkContainerLive(cancellation);
       _containerTasks.takeModelControl();
-      await _containerTasks.prepare(cancellation);
+      final availableTools = await _containerTasks.prepare(cancellation);
       _checkContainerLive(cancellation);
       final key = await credentials.read(selected.storageKeyRef!);
       _checkContainerLive(cancellation);
@@ -1292,7 +1292,7 @@ final class WorkspaceController extends ChangeNotifier {
               },
               ...input,
             ],
-            tools: containerTools,
+            tools: availableTools,
             parameters: selected.generationParameters,
           ),
           cancellation: cancellation,
@@ -1396,6 +1396,9 @@ final class WorkspaceController extends ChangeNotifier {
           _checkContainerLive(cancellation);
           ContainerToolResult result;
           try {
+            if (!availableTools.any((tool) => tool.name == call.name)) {
+              throw const ContainerTaskFailure('本机没有为本次任务提供这项工具。');
+            }
             result = await _containerTasks.execute(
               call: call,
               executionId: actionId,

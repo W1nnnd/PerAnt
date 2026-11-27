@@ -132,6 +132,7 @@ final class _Native {
   final files = <String, String>{};
   final calls = <String>[];
   bool supported = true;
+  bool? workspaceAvailable;
   bool installed = true;
   bool active = false;
   bool autoExit = true;
@@ -162,6 +163,7 @@ final class _Native {
   Map<String, Object?> get status => {
     'supported': supported,
     'installed': installed && supported,
+    if (workspaceAvailable != null) 'workspaceAvailable': workspaceAvailable,
     'active': active,
     'sessionId': null,
     'distribution': 'Alpine',
@@ -772,6 +774,64 @@ void main() {
       expect(requests, 0);
       expect(native.starts, 0);
       expect(native.writes, 0);
+    },
+  );
+
+  test(
+    'a file-capable device offers browser and file tools without Linux',
+    () async {
+      final native = _Native()
+        ..supported = false
+        ..workspaceAvailable = true;
+      var requests = 0;
+      final controller = await launch(
+        native,
+        MockClient((request) async {
+          final body = jsonDecode(request.body) as Map;
+          final names = (body['tools'] as List).map(
+            (t) => t['function']['name'],
+          );
+          expect(
+            names,
+            unorderedEquals([
+              'browser_open',
+              'browser_capture',
+              'browser_action',
+              'browser_save_page',
+              'container_list_files',
+              'container_read_file',
+              'container_write_file',
+              'container_make_directory',
+            ]),
+          );
+          return _response(
+            requests++ == 0
+                ? _tools(ApiProtocol.chatCompletions, [
+                    _call('files', 'container_list_files', {
+                      'path': '/workspace',
+                    }),
+                    _call('desktop', 'desktop_start', {}),
+                  ])
+                : _text(ApiProtocol.chatCompletions),
+          );
+        }),
+      );
+      await controller.send(
+        '查看工作目录',
+        cloudApproved: true,
+        containerEnabled: true,
+      );
+      expect(native.initializations, 0);
+      expect(native.calls, contains('listLinuxDirectory'));
+      expect(native.calls, isNot(contains('startLinuxDesktop')));
+      expect(
+        controller.containerActions.first.status,
+        ContainerActionStatus.failed,
+      );
+      expect(
+        controller.containerActions.last.status,
+        ContainerActionStatus.succeeded,
+      );
     },
   );
 
