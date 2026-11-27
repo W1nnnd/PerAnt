@@ -21,8 +21,8 @@ void main() {
   late List<MethodCall> calls;
   late bool installed;
 
-  Map<String, Object?> file() => {
-    'path': '/workspace/notes.md',
+  Map<String, Object?> file(String path) => {
+    'path': path,
     'content': content,
     'sha256': hash,
     'sizeBytes': utf8.encode(content).length,
@@ -76,7 +76,7 @@ void main() {
             ],
           };
         case 'readLinuxFile':
-          return file();
+          return file(args['path']! as String);
         case 'writeLinuxFile':
           if (args['expectedSha256'] != hash) {
             throw PlatformException(
@@ -86,7 +86,7 @@ void main() {
           }
           content = args['content']! as String;
           hash = 'c' * 64;
-          return file();
+          return file(args['path']! as String);
         case 'createLinuxDirectory':
           return null;
       }
@@ -183,6 +183,85 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('saved pages open their own current file from task history', (
+    tester,
+  ) async {
+    final controller = await launch(tester, 320);
+    const path = '/workspace/web-12345678-1234-4321-8765-123456789abc.md';
+    const oldPath = '/workspace/web-87654321-1234-4321-8765-123456789abc.md';
+    String receipt(String path, String digest, {bool ok = true}) =>
+        jsonEncode({'ok': ok, 'path': path, 'sha256': digest});
+    final saved = ContainerAction(
+      id: 'recent',
+      taskId: 'past',
+      conversationId: 'earlier',
+      tool: 'browser_save_page',
+      summary: '保存网页',
+      status: ContainerActionStatus.succeeded,
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+      expectedWrite: (path: path, sha256: hash),
+    );
+    final oldReceipt = {
+      ...saved.toJson(),
+      'id': 'legacy',
+      'expectedWrite': null,
+      'output': receipt(oldPath, 'b' * 64),
+    };
+    for (final change in [
+      {'status': 'failed'},
+      {'tool': 'browser_action'},
+      {'output': '保存了 $oldPath'},
+      {'output': receipt(oldPath, hash, ok: false)},
+      {'output': receipt('/workspace/other.md', hash)},
+      {'output': receipt(oldPath, 'unknown')},
+    ]) {
+      expect(
+        ContainerAction.fromJson({...oldReceipt, ...change}).savedBrowserPage,
+        isNull,
+      );
+    }
+    controller.state.containerActions.addAll([
+      saved,
+      ContainerAction.fromJson(oldReceipt),
+    ]);
+    calls.clear();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: perantTheme(),
+        home: ContainerScreen(
+          key: const ValueKey('saved-pages'),
+          controller: controller,
+          taskId: 'past',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(calls, isEmpty);
+    for (final (id, target, match) in [
+      ('recent', path, '一致'),
+      ('legacy', oldPath, '不同'),
+    ]) {
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(ValueKey(id)),
+          matching: find.text('打开网页摘录'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(calls.single.method, 'readLinuxFile');
+      expect((calls.single.arguments as Map)['path'], target);
+      expect(find.text('打开时，文件内容与这一步的预期$match。'), findsOneWidget);
+      final field = tester.widget<TextField>(
+        find.byKey(const ValueKey('container-file-content')),
+      );
+      expect(field.controller!.text, content);
+      await tester.tap(find.byTooltip('返回'));
+      await tester.pumpAndSettle();
+      calls.clear();
+    }
+  });
 
   for (final width in [320.0, 390.0, 800.0]) {
     testWidgets('container file workspace fits Android width $width', (

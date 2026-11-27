@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import 'dart:convert';
+
 import 'package:perant_core/perant_core.dart';
+import 'package:perant_platform/perant_platform.dart' show LinuxFileImport;
 
 import 'local_memories.dart';
 import 'meeting_progress.dart';
@@ -70,6 +73,27 @@ final class ContainerAction {
       (tool == 'container_write_file' || tool == 'browser_save_page') &&
       status == ContainerActionStatus.interrupted &&
       expectedWrite != null;
+
+  WorkspaceWrite? get savedBrowserPage {
+    if (tool != 'browser_save_page' ||
+        status != ContainerActionStatus.succeeded)
+      return null;
+    var write = expectedWrite;
+    if (write == null && output != null) {
+      // Older saves kept the published path and digest only in the tool receipt.
+      try {
+        final receipt = jsonDecode(output!);
+        if (receipt case {'ok': true}) write = _readWrite(receipt);
+      } on FormatException {
+        return null;
+      }
+    }
+    return write != null &&
+            LinuxFileImport.validPath(write.path) &&
+            RegExp(r'^[0-9a-f]{64}$').hasMatch(write.sha256)
+        ? write
+        : null;
+  }
 
   ContainerAction withResult(
     ContainerActionStatus value, {

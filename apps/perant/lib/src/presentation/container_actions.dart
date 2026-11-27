@@ -29,26 +29,37 @@ class ContainerActions extends StatelessWidget {
   final List<ContainerAction> actions;
   final WorkspaceController controller;
 
-  Future<void> _checkWrite(BuildContext context, ContainerAction action) async {
+  Future<void> _openFile(
+    BuildContext context,
+    ContainerAction action,
+    WorkspaceWrite? page,
+  ) async {
     try {
-      final file = await controller.checkWorkspaceWrite(action.id);
+      final ContainerFileEditor editor;
+      if (page != null) {
+        editor = await ContainerFileEditor.openExisting(
+          controller,
+          page.path,
+          expectedSha256: page.sha256,
+        );
+      } else {
+        final file = await controller.checkWorkspaceWrite(action.id);
+        editor = ContainerFileEditor(
+          controller: controller,
+          path: file.path,
+          file: file,
+          writeMatchedAtOpen: file.sha256 == action.expectedWrite!.sha256,
+        );
+      }
       if (!context.mounted) return;
-      await Navigator.of(context).push<void>(
-        MaterialPageRoute(
-          builder: (_) => ContainerFileEditor(
-            controller: controller,
-            path: file.path,
-            file: file,
-            writeMatchedAtOpen: file.sha256 == action.expectedWrite!.sha256,
-          ),
-        ),
-      );
+      await Navigator.of(context)
+          .push<void>(MaterialPageRoute(builder: (_) => editor));
     } catch (error) {
       if (!context.mounted) return;
       final message = switch (error) {
         RuntimeBridgeException(:final message) => message,
         StateError(:final message) => message.toString(),
-        _ => '暂时无法核对工作文件，请稍后重试。',
+        _ => '暂时无法打开工作文件，请稍后重试。',
       };
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
@@ -75,6 +86,7 @@ class ContainerActions extends StatelessWidget {
       separatorBuilder: (_, index) => const Divider(height: 1),
       itemBuilder: (context, index) {
         final action = actions[index];
+        final page = action.savedBrowserPage;
         final checked =
             action.canCheckWrite &&
             controller.state.tasks.any(
@@ -104,26 +116,32 @@ class ContainerActions extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          subtitle: Text(
-            '${containerActionStatusLabel(action.status)}${checked ? ' · 曾核对内容一致' : ''}${action.exitCode == null ? '' : ' · 退出码 ${action.exitCode}'}',
-            style: TextStyle(
-              color: working ? PerantColors.ink : PerantColors.muted,
-              fontWeight: working ? FontWeight.w600 : FontWeight.w400,
-            ),
-          ),
-          children: [
-            if (action.canCheckWrite)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${containerActionStatusLabel(action.status)}${checked ? ' · 曾核对内容一致' : ''}${action.exitCode == null ? '' : ' · 退出码 ${action.exitCode}'}',
+                style: TextStyle(
+                  color: working ? PerantColors.ink : PerantColors.muted,
+                  fontWeight: working ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+              if (page != null || action.canCheckWrite)
+                TextButton.icon(
                   onPressed:
                       controller.manualTerminalActive || controller.isSending
                       ? null
-                      : () => _checkWrite(context, action),
-                  icon: const Icon(Icons.find_in_page_outlined),
-                  label: const Text('核对工作文件'),
+                      : () => _openFile(context, action, page),
+                  icon: Icon(
+                    page == null
+                        ? Icons.find_in_page_outlined
+                        : Icons.description_outlined,
+                  ),
+                  label: Text(page == null ? '核对工作文件' : '打开网页摘录'),
                 ),
-              ),
+            ],
+          ),
+          children: [
             Align(
               alignment: Alignment.centerLeft,
               child: SelectableText(
