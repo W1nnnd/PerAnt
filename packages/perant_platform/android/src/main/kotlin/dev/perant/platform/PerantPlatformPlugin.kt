@@ -148,10 +148,12 @@ class PerantPlatformPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Eve
                     val path = workspacePath(arguments, allowRoot = false)
                     async(result) { runtime.createDirectory(path); null }
                 }
+                "reserveLinuxTextImport" -> async(result) { runtime.reserveTextImport() }
                 "importLinuxTextFile" -> {
                     val content = arguments["content"] as? String ?: throw IllegalArgumentException("content")
+                    val reservation = if ("reservation" in arguments) id(arguments, "reservation") else null
                     WorkspaceFileContract.content(content)
-                    async(result) { runtime.importTextFile(content) }
+                    async(result) { runtime.importTextFile(content, reservation) }
                 }
                 "writeLinuxSession" -> {
                     val id = id(arguments, "sessionId")

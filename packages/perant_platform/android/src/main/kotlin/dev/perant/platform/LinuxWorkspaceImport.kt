@@ -19,9 +19,20 @@ internal class LinuxWorkspaceImport(
     private val publish: (String, String, String, ByteArray) -> Int = NativePty::publishWorkspaceText,
     private val identifier: () -> String = { UUID.randomUUID().toString() }
 ) {
-    fun importText(content: String): Map<String, Any> {
+    private var reservedId: String? = null
+
+    fun reserve(): String = identifier().also { reservedId = it }
+
+    fun importText(content: String, reservation: String? = null): Map<String, Any> {
         val bytes = WorkspaceFileContract.content(content)
-        val name = "web-${identifier()}.md"
+        val id = if (reservation == null) identifier() else {
+            val issued = reservedId
+            if (issued != reservation)
+                throw LinuxFailure("invalid_arguments", "本次保存编号已失效，请重新检查网页。")
+            reservedId = null
+            issued
+        }
+        val name = "web-$id.md"
         require(WorkspaceImportContract.validName(name)) { "Invalid generated import name." }
         prepareStaging()
         when (publish(workspace.absolutePath, staging.absolutePath, name, bytes)) {

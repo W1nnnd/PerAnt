@@ -18,6 +18,25 @@ class LinuxWorkspaceImportTest {
     private val identifier = "12345678-1234-1234-1234-123456789abc"
 
     @Test
+    fun onlyCurrentReservationCanPublishAndItIsConsumedOnce() {
+        val workspace = temporary.newFolder()
+        val names = mutableListOf<String>()
+        val importer = LinuxWorkspaceImport(workspace, privateStaging(workspace),
+            { _, _, name, _ -> names.add(name); 0 })
+        val stale = importer.reserve()
+        val current = importer.reserve()
+        for (invalid in listOf(stale, identifier, "../other")) {
+            assertEquals("invalid_arguments", assertThrows(LinuxFailure::class.java) {
+                importer.importText("网页", invalid)
+            }.code)
+        }
+        assertTrue(names.isEmpty())
+        assertEquals("/workspace/web-$current.md", importer.importText("网页", current)["path"])
+        assertThrows(LinuxFailure::class.java) { importer.importText("网页", current) }
+        assertEquals(listOf("web-$current.md"), names)
+    }
+
+    @Test
     fun generatedRootOnlyPublicationReturnsExactBytesReceiptWithoutReadBack() {
         val workspace = temporary.newFolder()
         val content = "# 资料 🐜\n\n\$(touch never) <script>plain text</script>\n"

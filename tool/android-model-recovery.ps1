@@ -2,7 +2,7 @@
 # Install the matching device test APK on a dedicated AVD before running.
 param(
     [Parameter(Mandatory)][ValidatePattern('^emulator-[0-9]+$')][string]$Target,
-    [Parameter(Mandatory)][ValidateSet('Meeting','Memory','WorkspaceWrite')][string]$Probe,
+    [Parameter(Mandatory)][ValidateSet('Meeting','Memory','WorkspaceWrite','BrowserSave')][string]$Probe,
     [string]$AdbExe = 'adb',
     [int]$AdbPort = 5037,
     [string]$LogPath = (Join-Path ([IO.Path]::GetTempPath()) ('perant-model-' + [guid]::NewGuid() + '.log'))
@@ -21,6 +21,7 @@ $ready, $done = switch ($Probe) {
     'Meeting' { 'PERANT_MEETING_KILL saved=2'; 'PERANT_MEETING_RESTORED reused=2' }
     'Memory' { 'PERANT_PRESSURE_READY completed=1'; 'PERANT_PRESSURE_RELEASED steps=[1-9][0-9]* reloaded=true' }
     'WorkspaceWrite' { 'PERANT_WRITE_CHECK_READY writes=1'; 'PERANT_WRITE_CHECK_RESTORED mismatch=true match=true requests=0' }
+    'BrowserSave' { 'PERANT_WEB_CHECK_READY writes=1'; 'PERANT_WEB_CHECK_RESTORED match=true mismatch=true files=1 requests=0' }
 }
 Start-TestApp
 $injected = $false

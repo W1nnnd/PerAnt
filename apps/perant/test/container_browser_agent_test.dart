@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -20,6 +21,10 @@ import 'package:perant_platform/perant_platform.dart';
 final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jqQAAAABJRU5ErkJggg==',
 );
+
+const _savedPath = '/workspace/web-11111111-2222-4333-8444-555555555555.md';
+const _savedText = '网页摘录 🐜';
+final _savedDigest = sha256.convert(utf8.encode(_savedText)).toString();
 
 final class _Browser implements ContainerBrowserAgent {
   @override
@@ -107,20 +112,24 @@ final class _Browser implements ContainerBrowserAgent {
   }
 
   @override
-  Future<Map<String, Object?>> savePage({required String observationId}) async {
+  Future<Map<String, Object?>> savePage({
+    required String observationId,
+    required Future<void> Function(WorkspaceWrite) onPrepared,
+  }) async {
     if (!modelHasControl || this.observationId != observationId) {
       throw StateError('Browser observation is stale or permission revoked');
     }
     this.observationId = null;
+    await onPrepared((path: _savedPath, sha256: _savedDigest));
     if (!saveEntered.isCompleted) saveEntered.complete();
     await saveGate?.future;
     if (!modelHasControl) throw StateError('Browser permission revoked');
     if (saveFailure != null) throw saveFailure!;
     saves++;
     return {
-      'path': '/workspace/web-11111111-2222-4333-8444-555555555555.md',
-      'sha256': 'a' * 64,
-      'size_bytes': 321,
+      'path': _savedPath,
+      'sha256': _savedDigest,
+      'size_bytes': utf8.encode(_savedText).length,
       'source_url': urls.isEmpty ? 'https://example.invalid/page' : urls.last,
       'title': 'Fixture page',
       'truncated': true,
@@ -224,6 +233,7 @@ void main() {
     http.Client client, {
     ApiProtocol protocol = ApiProtocol.chatCompletions,
     WorkspacePersistence? persistence,
+    Map<String, Object?> Function(String path)? readFile,
   }) async {
     final methods = MethodChannel('dev.perant/browser-agent-test-${channel++}');
     final messenger =
@@ -253,6 +263,9 @@ void main() {
           'workspace': '/workspace',
           'reason': 'Fixture baseline',
         };
+      if (call.method == 'readLinuxFile' && readFile != null) {
+        return readFile((call.arguments as Map)['path'] as String);
+      }
       throw StateError('No real native request expected: ${call.method}');
     });
     addTearDown(() => messenger.setMockMethodCallHandler(methods, null));
@@ -469,8 +482,8 @@ void main() {
           receipt['path'],
           '/workspace/web-11111111-2222-4333-8444-555555555555.md',
         );
-        expect(receipt['size_bytes'], 321);
-        expect(receipt['sha256'], 'a' * 64);
+        expect(receipt['size_bytes'], utf8.encode(_savedText).length);
+        expect(receipt['sha256'], _savedDigest);
         expect(receipt['truncated'], isTrue);
         expect(receipt['source_url'], 'https://example.invalid/page');
         expect(receipt, isNot(contains('text')));
@@ -819,8 +832,9 @@ void main() {
       persistence: persistence,
     );
     persistence.onSave = (snapshot) {
-      if (jsonEncode(snapshot)
-          .contains('/workspace/web-11111111-2222-4333-8444-555555555555.md')) {
+      if ((snapshot['containerActions'] as List).whereType<Map>().any(
+        (a) => a['tool'] == 'browser_save_page' && a['status'] == 'succeeded',
+      )) {
         throw StateError('Fixture SQLite write failed after file creation');
       }
     };
@@ -830,6 +844,40 @@ void main() {
     expect(browser.running, isTrue);
     expect(controller.tasks.single.status, isNot(TaskStatus.completed));
     expect(controller.error, contains('本地保存失败'));
+    final disk = await persistence.load();
+    final save = disk.containerActions.singleWhere(
+      (a) => a.tool == 'browser_save_page',
+    );
+    expect(save.expectedWrite, (path: _savedPath, sha256: _savedDigest));
+    expect(save.status, ContainerActionStatus.running);
+    var reads = 0;
+    final restored = await launch(
+      _Browser(),
+      MockClient((_) async {
+        fail('Checking a saved page must not send another request.');
+      }),
+      persistence: persistence,
+      readFile: (path) {
+        expect(path, _savedPath);
+        reads++;
+        return {
+          'path': path,
+          'content': _savedText,
+          'sha256': _savedDigest,
+          'sizeBytes': utf8.encode(_savedText).length,
+        };
+      },
+    );
+    final checked = await restored.checkWorkspaceWrite(save.id);
+    expect(checked.content, _savedText);
+    final task = (await persistence.load()).tasks.single;
+    expect(task.status, TaskStatus.interrupted);
+    expect(
+      task.steps.singleWhere((s) => s.id == save.id).status,
+      TaskStepStatus.succeeded,
+    );
+    expect(reads, 1);
+    expect(browser.saves, 1);
   });
 
   for (final cancelTask in [true, false]) {

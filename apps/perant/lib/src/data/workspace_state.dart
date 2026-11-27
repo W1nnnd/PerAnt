@@ -26,6 +26,19 @@ enum ContainerActionStatus {
 
 typedef WorkspaceWrite = ({String path, String sha256});
 
+WorkspaceWrite? _readWrite(Object? value) => switch (value) {
+  {'path': final String path, 'sha256': final String digest} => (
+    path: path,
+    sha256: digest,
+  ),
+  _ => null,
+};
+
+Map<String, String> _writeJson(WorkspaceWrite write) => {
+  'path': write.path,
+  'sha256': write.sha256,
+};
+
 /// A local audit receipt, never replayed as a command or silently uploaded.
 final class ContainerAction {
   const ContainerAction({
@@ -54,7 +67,7 @@ final class ContainerAction {
   final WorkspaceWrite? expectedWrite;
 
   bool get canCheckWrite =>
-      tool == 'container_write_file' &&
+      (tool == 'container_write_file' || tool == 'browser_save_page') &&
       status == ContainerActionStatus.interrupted &&
       expectedWrite != null;
 
@@ -88,8 +101,7 @@ final class ContainerAction {
     'updatedAt': updatedAt.toIso8601String(),
     'output': output,
     'exitCode': exitCode,
-    if (expectedWrite case final write?)
-      'expectedWrite': {'path': write.path, 'sha256': write.sha256},
+    if (expectedWrite case final write?) 'expectedWrite': _writeJson(write),
   };
   factory ContainerAction.fromJson(Map<String, Object?> json) =>
       ContainerAction(
@@ -103,13 +115,7 @@ final class ContainerAction {
         updatedAt: DateTime.parse(json['updatedAt']! as String),
         output: json['output'] as String?,
         exitCode: json['exitCode'] as int?,
-        expectedWrite: switch (json['expectedWrite']) {
-          {'path': final String path, 'sha256': final String digest} => (
-            path: path,
-            sha256: digest,
-          ),
-          _ => null,
-        },
+        expectedWrite: _readWrite(json['expectedWrite']),
       );
 }
 
@@ -195,6 +201,7 @@ final class WorkspaceState {
   WorkspaceState({
     this.profile,
     this.meetingProgress,
+    this.lastManualBrowserWrite,
     List<ProviderProfile> otherProfiles = const [],
     this.onboardingDismissed = false,
     String companionName = defaultCompanionName,
@@ -228,6 +235,7 @@ final class WorkspaceState {
   }
   ProviderProfile? profile;
   MeetingProgress? meetingProgress;
+  WorkspaceWrite? lastManualBrowserWrite;
   MeetingProgress? get currentMeeting {
     final p = meetingProgress;
     return p != null && p.isCurrent(documents) ? p : null;
@@ -366,6 +374,8 @@ final class WorkspaceState {
   }) => {
     'schemaVersion': 1,
     if (forStorage) 'localMemoryScans': memories.scanned,
+    if (forStorage && lastManualBrowserWrite != null)
+      'lastManualBrowserWrite': _writeJson(lastManualBrowserWrite!),
     if (forStorage && currentMeeting != null)
       'meetingProgress': currentMeeting!.toJson(),
     'profile': profile?.toJson(),
@@ -478,6 +488,7 @@ final class WorkspaceState {
 
     return WorkspaceState(
       meetingProgress: MeetingProgress.read(json['meetingProgress']),
+      lastManualBrowserWrite: _readWrite(json['lastManualBrowserWrite']),
       otherProfiles: [
         for (final p in json['otherProfiles'] as List? ?? const [])
           ProviderProfile.fromJson(Map<String, Object?>.from(p as Map)),

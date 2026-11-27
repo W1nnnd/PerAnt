@@ -132,19 +132,19 @@ class _ContainerScreenState extends State<ContainerScreen> {
     if (mounted && _status?.installed == true) await _refresh();
   }
 
-  Future<void> _openFile(LinuxFileEntry entry) async {
+  Future<void> _openFile(String path, {String? expectedSha256}) async {
     if (_blocked) return;
-    if (entry.isDirectory) {
-      await _refresh(path: entry.path);
-      return;
-    }
     setState(() {
       _busy = true;
       _error = null;
     });
     late final ContainerFileEditor editor;
     try {
-      editor = await ContainerFileEditor.openExisting(controller, entry.path);
+      editor = await ContainerFileEditor.openExisting(
+        controller,
+        path,
+        expectedSha256: expectedSha256,
+      );
     } catch (error) {
       if (mounted) setState(() => _error = _errorText(error));
       return;
@@ -386,6 +386,7 @@ class _ContainerScreenState extends State<ContainerScreen> {
         ),
       );
     final entries = _directory?.entries ?? const <LinuxFileEntry>[];
+    final lastWeb = controller.state.lastManualBrowserWrite;
     return Column(
       children: [
         if (_status?.supported == true && _status?.installed == false)
@@ -436,6 +437,14 @@ class _ContainerScreenState extends State<ContainerScreen> {
           ),
         ),
         const Divider(height: 1),
+        if (_path == '/workspace' && lastWeb != null)
+          TextButton.icon(
+            icon: const Icon(Icons.find_in_page_outlined),
+            onPressed: _blocked
+                ? null
+                : () => _openFile(lastWeb.path, expectedSha256: lastWeb.sha256),
+            label: const Text('核对上次手动保存的网页'),
+          ),
         if (_directory?.truncated == true)
           const Padding(
             padding: EdgeInsets.all(12),
@@ -509,7 +518,9 @@ class _ContainerScreenState extends State<ContainerScreen> {
                         size: 18,
                         color: PerantColors.muted,
                       ),
-                      onTap: () => _openFile(entry),
+                      onTap: () => entry.isDirectory
+                          ? _refresh(path: entry.path)
+                          : _openFile(entry.path),
                     );
                   },
                 ),

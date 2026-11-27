@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:perant_platform/perant_platform.dart';
 
+import '../data/workspace_state.dart' show WorkspaceWrite;
 import 'browser_page_document.dart';
 
 final class BrowserObservation {
@@ -239,6 +242,7 @@ final class ComputerBrowserService extends ChangeNotifier {
   Future<BrowserSavedPage> savePage({
     bool fromModel = false,
     String? observationId,
+    Future<void> Function(WorkspaceWrite)? onPrepared,
   }) {
     if (!fromModel) noteUserInput();
     final generation = _generation;
@@ -291,9 +295,22 @@ final class ComputerBrowserService extends ChangeNotifier {
         final savedAt = DateTime.now();
         final document = buildBrowserPageDocument(page, savedAt: savedAt);
         checkControl();
-        publishing = true;
+        publishing = onPrepared == null;
         final file = await workspaceBridge.importLinuxTextFile(
           content: document.content,
+          beforePublish: onPrepared == null
+              ? null
+              : (path) async {
+                  checkControl();
+                  await onPrepared((
+                    path: path,
+                    sha256: sha256
+                        .convert(utf8.encode(document.content))
+                        .toString(),
+                  ));
+                  checkControl();
+                  publishing = true;
+                },
         );
         // Publication cannot be rolled back on a late cancellation: retain
         // the receipt. The task runner checks ownership before any next step.
@@ -314,7 +331,11 @@ final class ComputerBrowserService extends ChangeNotifier {
           RuntimeBridgeException(code: 'page_not_ready') => '请等待网页加载成功后，再保存正文。',
           RuntimeBridgeException(code: 'stale_revision') =>
             '网页已经变化，请检查当前页面后重新保存。',
-          _ => publishing ? '保存结果未确认，请先检查工作区，避免重复保存。' : '网页正文未能读取，请检查页面后重试。',
+          _ when publishing =>
+            fromModel
+                ? '保存结果未确认，请从本次任务的操作记录核对工作文件。'
+                : '保存结果未确认，请到「电脑 → 工作文件」核对上次手动保存的网页。',
+          _ => '网页尚未写入，请检查页面和本机存储后重试。',
         };
         rethrow;
       } finally {

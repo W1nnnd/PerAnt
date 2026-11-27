@@ -15,14 +15,16 @@ final class LinuxFileImport {
   final String sha256;
   final int sizeBytes;
 
+  static bool validPath(String path) => RegExp(
+        r'^/workspace/web-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.md$',
+      ).hasMatch(path);
+
   factory LinuxFileImport.fromMap(Map<Object?, Object?> map) {
     final path = map['path'];
     final sha256 = map['sha256'];
     final sizeBytes = map['sizeBytes'];
     if (path is! String ||
-        !RegExp(
-          r'^/workspace/web-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.md$',
-        ).hasMatch(path) ||
+        !validPath(path) ||
         sha256 is! String ||
         !RegExp(r'^[0-9a-f]{64}$').hasMatch(sha256) ||
         sizeBytes is! int ||

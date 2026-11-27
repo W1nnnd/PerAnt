@@ -30,6 +30,39 @@ void main() {
     expect(result.sha256, '0' * 64);
   });
 
+  test(
+      'tracked import waits for the checkpoint and consumes only its reserved name',
+      () async {
+    const id = '12345678-1234-1234-1234-123456789abc';
+    const path = '/workspace/web-$id.md';
+    final calls = <String>[];
+    final bridge = PerantPlatformBridge();
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      if (call.method == 'reserveLinuxTextImport') return id;
+      expect(call.arguments, {'content': '正文', 'reservation': id});
+      return _receipt('正文');
+    });
+    await expectLater(
+        bridge.importLinuxTextFile(
+            content: '正文',
+            beforePublish: (_) async {
+              throw StateError('Storage full');
+            }),
+        throwsStateError);
+    expect(calls, ['reserveLinuxTextImport']);
+    calls.clear();
+    final saved = await bridge.importLinuxTextFile(
+        content: '正文',
+        beforePublish: (reserved) async {
+          expect(reserved, path);
+          calls.add('checkpoint');
+        });
+    expect(
+        calls, ['reserveLinuxTextImport', 'checkpoint', 'importLinuxTextFile']);
+    expect(saved.path, path);
+  });
+
   test('import validates UTF-8 byte quota and NUL before native calls',
       () async {
     var calls = 0;

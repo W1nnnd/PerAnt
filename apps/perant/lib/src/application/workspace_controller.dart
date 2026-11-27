@@ -1854,6 +1854,26 @@ final class WorkspaceController extends ChangeNotifier {
     }
   }
 
+  Future<BrowserSavedPage> saveBrowserPage() async {
+    final lease = acquireManualTerminal();
+    try {
+      return await browser.savePage(
+        onPrepared: (write) async {
+          final previous = state.lastManualBrowserWrite;
+          state.lastManualBrowserWrite = write;
+          try {
+            await _save();
+          } catch (_) {
+            state.lastManualBrowserWrite = previous;
+            rethrow;
+          }
+        },
+      );
+    } finally {
+      releaseManualTerminal(lease);
+    }
+  }
+
   Future<LinuxTextFile> checkWorkspaceWrite(String actionId) async {
     final action = state.containerActions.firstWhere((a) => a.id == actionId);
     if (!action.canCheckWrite) throw StateError('此操作缺少可核对的写入记录。');

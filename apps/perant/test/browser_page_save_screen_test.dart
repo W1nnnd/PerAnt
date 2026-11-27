@@ -69,6 +69,8 @@ void main() {
       }
     });
     messenger.setMockMethodCallHandler(runtime, (call) async {
+      if (call.method == 'reserveLinuxTextImport')
+        return '12345678-1234-1234-1234-123456789abc';
       if (call.method == 'stopLinuxDesktop') return null;
       if (call.method == 'readLinuxFile') {
         reads.add((call.arguments as Map)['path'] as String);

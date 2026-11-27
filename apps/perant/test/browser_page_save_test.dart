@@ -147,6 +147,8 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(runtimeChannel, (call) async {
             runtimeCalls.add(call);
+            if (call.method == 'reserveLinuxTextImport')
+              return '12345678-1234-1234-1234-123456789abc';
             if (call.method != 'importLinuxTextFile')
               throw MissingPluginException(call.method);
             await importGate?.future;
@@ -222,6 +224,29 @@ void main() {
         expect(runtimeCalls, isEmpty);
       },
     );
+
+    test('taking control while a save checkpoint is pending leaves the workspace untouched', () async {
+      service.takeModelControl();
+      final observed = await service.observe();
+      final entered = Completer<void>();
+      final release = Completer<void>();
+      final saving = service.savePage(
+        fromModel: true,
+        observationId: observed.id,
+        onPrepared: (write) async {
+          expect(write.path, savedPath);
+          entered.complete();
+          await release.future;
+        },
+      );
+      final stopped = expectLater(saving, throwsStateError);
+      await entered.future;
+      service.releaseModelControl();
+      release.complete();
+      await stopped;
+      expect(runtimeCalls.map((c) => c.method), ['reserveLinuxTextImport']);
+      expect(service.lastSavedFile, isNull);
+    });
 
     test('model save requires and consumes its latest observation', () async {
       service.takeModelControl();

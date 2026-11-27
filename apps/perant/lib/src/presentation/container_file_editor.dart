@@ -28,8 +28,9 @@ class ContainerFileEditor extends StatefulWidget {
 
   static Future<ContainerFileEditor> openExisting(
     WorkspaceController controller,
-    String path,
-  ) async {
+    String path, {
+    String? expectedSha256,
+  }) async {
     final lease = controller.acquireManualTerminal();
     try {
       final file = await controller.bridge.readLinuxFile(path);
@@ -37,6 +38,9 @@ class ContainerFileEditor extends StatefulWidget {
         controller: controller,
         path: path,
         file: file,
+        writeMatchedAtOpen: expectedSha256 == null
+            ? null
+            : file.sha256 == expectedSha256,
       );
     } finally {
       controller.releaseManualTerminal(lease);

@@ -209,14 +209,32 @@ final class PerantPlatformBridge {
   /// Creates a generated Markdown file at the workspace root without replacing
   /// any file. This dedicated operation can coexist with a ready Linux desktop.
   /// The receipt describes published bytes, not a read-back of the live path.
-  Future<LinuxFileImport> importLinuxTextFile({required String content}) async {
+  Future<LinuxFileImport> importLinuxTextFile({
+    required String content,
+    Future<void> Function(String path)? beforePublish,
+  }) async {
     validateLinuxFileContent(content);
+    String? reservation;
+    String? path;
+    if (beforePublish != null) {
+      final id = await _invokeLinux('reserveLinuxTextImport', const {});
+      path = '/workspace/web-$id.md';
+      if (id is! String || !LinuxFileImport.validPath(path)) {
+        throw _invalidLinuxResponse;
+      }
+      reservation = id;
+      await beforePublish(path);
+    }
     try {
       final receipt = LinuxFileImport.fromMap(
-        _asMap(await _invokeLinux('importLinuxTextFile', {'content': content})),
+        _asMap(await _invokeLinux('importLinuxTextFile', {
+          'content': content,
+          if (reservation != null) 'reservation': reservation,
+        })),
       );
-      if (receipt.sizeBytes != utf8.encode(content).length) {
-        throw const FormatException('Unexpected import byte count.');
+      if ((path != null && receipt.path != path) ||
+          receipt.sizeBytes != utf8.encode(content).length) {
+        throw const FormatException('Unexpected import receipt.');
       }
       return receipt;
     } on FormatException {

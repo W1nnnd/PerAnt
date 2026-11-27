@@ -7,13 +7,17 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/testing.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:perant/src/application/workspace_controller.dart';
 import 'package:perant/src/data/credential_store.dart';
+import 'package:perant/src/data/persistence_native.dart';
 import 'package:perant/src/data/workspace_state.dart';
 import 'package:perant/src/perant_app.dart';
+import 'package:perant/src/presentation/container_screen.dart';
+import 'package:perant_gateway/perant_gateway.dart';
 import 'package:perant_platform/perant_platform.dart';
 
 import 'fixtures/browser_form_page.dart';
@@ -24,6 +28,10 @@ import 'fixtures/delayed_article.dart' as delayed;
 /// used. No mock MethodChannel, JavaScript-evaluation API or user files exist.
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  if (const bool.fromEnvironment('PERANT_BROWSER_SAVE_CHECK')) {
+    testWidgets('核对回执交付前被终止的网页保存', _checkLostPageReceipt);
+    return;
+  }
   final bridge = ComputerBrowserBridge(
     responseTimeout: const Duration(seconds: 45),
   );
@@ -858,6 +866,117 @@ Future<void> _mount(WidgetTester tester, String id) async {
     ),
   );
   await tester.pump();
+}
+
+// Forward the real Android publication, but hold its reply outside the app
+// until the external driver kills this process.
+class _HoldPageReceipt extends MethodChannel {
+  _HoldPageReceipt(this.published)
+    : super(PerantPlatformBridge.methodChannelName);
+  final Completer<LinuxFileImport> published;
+
+  @override
+  Future<T?> invokeMethod<T>(String method, [dynamic arguments]) async {
+    final result = await super.invokeMethod<T>(method, arguments);
+    if (method == 'importLinuxTextFile') {
+      published.complete(LinuxFileImport.fromMap(result! as Map));
+      await Completer<void>().future;
+    }
+    return result;
+  }
+}
+
+Future<void> _checkLostPageReceipt(WidgetTester tester) async {
+  final persistence = await openPersistence(
+    databaseName: 'web-save-check-test.sqlite',
+  );
+  final published = Completer<LinuxFileImport>();
+  var requests = 0;
+  final files = PerantPlatformBridge(
+    methodChannel: _HoldPageReceipt(published),
+    responseTimeout: const Duration(minutes: 2),
+  );
+  final controller = WorkspaceController(
+    persistence: persistence,
+    credentials: MemoryCredentialStore(),
+    bridge: files,
+    gateway: OpenAiGateway(
+      client: MockClient((_) async {
+        requests++;
+        throw StateError('核对本机文件时不应请求模型。');
+      }),
+    ),
+  );
+  await controller.initialize();
+  addTearDown(controller.dispose);
+  final write = controller.state.lastManualBrowserWrite;
+  if (write == null) {
+    final before = await files.listLinuxDirectory('/workspace');
+    expect(
+      before.entries,
+      isEmpty,
+      reason: 'Use a new, dedicated test workspace.',
+    );
+    final pages = await _LocalPages.start();
+    addTearDown(pages.close);
+    final url = pages.url('/one');
+    await controller.browser.open(url: url);
+    await _waitState(
+      tester,
+      controller.browser.bridge,
+      controller.browser.state!.id,
+      (s) =>
+          !s.loading && s.url == url && s.error.isEmpty && s.title.isNotEmpty,
+    );
+    await controller.browser.refreshState();
+    unawaited(controller.saveBrowserPage());
+    final actual = await published.future.timeout(const Duration(seconds: 45));
+    final disk = (await persistence.load()).lastManualBrowserWrite;
+    expect(disk, (path: actual.path, sha256: actual.sha256));
+    expect((await files.readLinuxFile(actual.path)).sha256, actual.sha256);
+    expect(controller.browser.lastSavedFile, isNull);
+    // ignore: avoid_print
+    print('PERANT_WEB_CHECK_READY writes=1 path=${actual.path}');
+    await Future<void>.delayed(const Duration(minutes: 1));
+    fail('The external driver must stop the process after READY.');
+  }
+  expect(controller.browser.state, isNull);
+  final original = await files.readLinuxFile(write.path);
+  expect(original.sha256, write.sha256);
+  expect(original.content, contains('公开会议资料'));
+  expect(controller.state.toJson(), isNot(contains('lastManualBrowserWrite')));
+  await tester.pumpWidget(
+    MaterialApp(home: ContainerScreen(controller: controller)),
+  );
+  await tester.pumpAndSettle();
+  final check = find.text('核对上次手动保存的网页');
+  final field = find.byKey(const ValueKey('container-file-content'));
+  Future<void> openAndRead(String content, String verdict) async {
+    await tester.tap(check);
+    await tester.pumpAndSettle();
+    expect(find.text(verdict), findsOneWidget);
+    expect(tester.widget<TextField>(field).controller!.text, content);
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+  }
+
+  await openAndRead(original.content, '打开时，文件内容与这一步的预期一致。');
+  final edited = await files.writeLinuxFile(
+    path: write.path,
+    content: '${original.content}\n手动修订 🐜',
+    expectedSha256: original.sha256,
+  );
+  await openAndRead(edited.content, '打开时，文件内容与这一步的预期不同。');
+  expect(
+    (await files.listLinuxDirectory('/workspace')).entries.map((e) => e.path),
+    [write.path],
+  );
+  expect(published.isCompleted, isFalse);
+  expect(requests, 0);
+  // ignore: avoid_print
+  print(
+    'PERANT_WEB_CHECK_RESTORED match=true mismatch=true files=1 requests=0 path=${write.path}',
+  );
 }
 
 Future<ComputerBrowserState> _waitState(

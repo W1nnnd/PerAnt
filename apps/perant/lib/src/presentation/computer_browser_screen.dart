@@ -183,7 +183,7 @@ class _ComputerBrowserScreenState extends State<ComputerBrowserScreen>
       _error = null;
     });
     try {
-      final saved = await browser.savePage();
+      final saved = await widget.controller.saveBrowserPage();
       if (!mounted) return;
       setState(() {
         _savedPage = saved;

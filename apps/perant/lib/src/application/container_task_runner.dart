@@ -284,11 +284,16 @@ final class ContainerTaskRunner {
             observationId.length > 160) {
           throw const ContainerTaskFailure('保存网页需要当前有效的观察编号，没有创建文件。');
         }
-        await onPhase(false);
         _check(cancellation);
         final host = _browser();
         final result = await _fileMutation(
-          () => host.savePage(observationId: observationId),
+          () => host.savePage(
+            observationId: observationId,
+            onPrepared: (write) async {
+              await onPhase(false, write: write);
+              _check(cancellation);
+            },
+          ),
         );
         _check(cancellation);
         _checkBrowserControl(host);

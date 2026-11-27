@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import 'dart:typed_data';
 
+import '../data/workspace_state.dart' show WorkspaceWrite;
 import 'computer_browser_service.dart';
 
 /// The model uses the same native browser as the user, without exposing script
@@ -11,7 +12,10 @@ abstract interface class ContainerBrowserAgent {
   void releaseModelControl();
   Future<void> open({required String url});
   Future<ContainerBrowserObservation> observe();
-  Future<Map<String, Object?>> savePage({required String observationId});
+  Future<Map<String, Object?>> savePage({
+    required String observationId,
+    required Future<void> Function(WorkspaceWrite) onPrepared,
+  });
   Future<Map<String, Object?>> perform({
     required String observationId,
     required String action,
@@ -73,9 +77,11 @@ final class SharedContainerBrowserAgent implements ContainerBrowserAgent {
   @override
   Future<Map<String, Object?>> savePage({
     required String observationId,
+    required Future<void> Function(WorkspaceWrite) onPrepared,
   }) async => (await service.savePage(
     fromModel: true,
     observationId: observationId,
+    onPrepared: onPrepared,
   )).toToolReceipt();
   @override
   Future<ContainerBrowserObservation> observe() async {

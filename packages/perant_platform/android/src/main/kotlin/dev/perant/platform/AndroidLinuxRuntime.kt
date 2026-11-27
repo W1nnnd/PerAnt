@@ -201,7 +201,12 @@ internal class AndroidLinuxRuntime(context: Context, private val emit: (Map<Stri
     /** A dedicated create-only inbox operation may coexist with a ready desktop.
      * General file reads/replacements still require an idle guest.
      */
-    fun importTextFile(content: String): Map<String, Any> = synchronized(lock) {
+    fun reserveTextImport(): String = withImportWorkspace(workspaceImport::reserve)
+
+    fun importTextFile(content: String, reservation: String?): Map<String, Any> =
+        withImportWorkspace { workspaceImport.importText(content, reservation) }
+
+    private fun <T> withImportWorkspace(action: () -> T): T = synchronized(lock) {
         val process = active
         val readyDesktop = process != null && process.desktop != null && process.desktopReady &&
             !process.finished && process.exitCode == null
@@ -214,7 +219,7 @@ internal class AndroidLinuxRuntime(context: Context, private val emit: (Map<Stri
         } else {
             prepareWorkspace()
         }
-        workspaceImport.importText(content)
+        action()
     }
 
     private fun <T> withIdleWorkspace(action: () -> T): T = synchronized(lock) {
