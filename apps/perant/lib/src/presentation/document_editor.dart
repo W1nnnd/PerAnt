@@ -17,6 +17,7 @@ import 'local_model_screen.dart';
 import 'container_file_editor.dart';
 import '../application/workspace_controller.dart';
 import 'theme.dart';
+import 'workspace_actions.dart';
 
 class DocumentEditor extends StatefulWidget {
   const DocumentEditor({
@@ -77,10 +78,7 @@ class _DocumentEditorState extends State<DocumentEditor> {
         confirm: confirm,
         expectedRevision: _saved.revision,
       );
-      if (!mounted) return;
-      setState(() => _saved = result);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(confirm ? '已确认当前版本' : '文档已保存')));
+      if (mounted) _saved = result;
     } on StateError catch (error) {
       if (mounted)
         ScaffoldMessenger.of(context)
@@ -380,9 +378,17 @@ class _DocumentEditorState extends State<DocumentEditor> {
     if (mounted) Navigator.pop(context);
   }
 
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: _text.text));
+    if (mounted)
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Markdown 已复制')));
+  }
+
   @override
   Widget build(BuildContext context) {
     final confirmed = !_dirty && _saved.isConfirmed;
+    const actionPadding = EdgeInsets.all(12);
     return PopScope(
       canPop: !_dirty && !_saving,
       onPopInvokedWithResult: (didPop, result) {
@@ -397,27 +403,54 @@ class _DocumentEditorState extends State<DocumentEditor> {
           ),
           title: Text(_saved.title, overflow: TextOverflow.ellipsis),
           actions: [
-            IconButton(
-              onPressed: () => setState(() => _preview = !_preview),
-              tooltip: _preview ? '继续编辑' : '预览 Markdown',
-              icon: Icon(
-                _preview ? Icons.edit_outlined : Icons.visibility_outlined,
-              ),
-            ),
-            IconButton(
-              onPressed: _saving ? null : () => _save(),
-              tooltip: '保存文档',
-              icon: const Icon(Icons.save_outlined),
-            ),
-            IconButton(
-              onPressed: _saving ? null : _history,
-              tooltip: '版本历史与差异',
-              icon: const Icon(Icons.history),
-            ),
-            IconButton(
-              onPressed: _saving || _preview ? null : _revise,
-              tooltip: '用本地模型润色所选原文',
-              icon: const Icon(Icons.edit_note),
+            PopupMenuButton<VoidCallback>(
+              tooltip: '文档操作',
+              enabled: !_saving,
+              onSelected: (run) => run(),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: _copy, child: const Text('复制 Markdown')),
+                PopupMenuItem(value: _history, child: const Text('版本历史与差异')),
+                PopupMenuItem(
+                  enabled: !_preview,
+                  value: _revise,
+                  child: const Text('用本地模型润色所选原文'),
+                ),
+                const PopupMenuDivider(),
+                for (final format in [
+                  DocumentFormat.docx,
+                  DocumentFormat.pdf,
+                  DocumentFormat.markdown,
+                ])
+                  PopupMenuItem(
+                    enabled: confirmed,
+                    value: () => _export(format),
+                    child: Text(
+                      '导出 ${format == DocumentFormat.markdown ? 'MD' : format.name.toUpperCase()}',
+                    ),
+                  ),
+                const PopupMenuDivider(),
+                PopupMenuItem(
+                  enabled: confirmed,
+                  value: () => _make('outline'),
+                  child: const Text('从此资料生成课件大纲'),
+                ),
+                PopupMenuItem(
+                  enabled: confirmed,
+                  value: () => _make('pptx'),
+                  child: const Text('将已确认大纲导出为 PPTX'),
+                ),
+                PopupMenuItem(
+                  enabled: confirmed,
+                  value: () => _make('html'),
+                  child: const Text('导出静态网页 HTML'),
+                ),
+                if (defaultTargetPlatform == TargetPlatform.android)
+                  PopupMenuItem(
+                    enabled: confirmed,
+                    value: () => _make('page'),
+                    child: const Text('在工作区编辑并预览网页'),
+                  ),
+              ],
             ),
           ],
         ),
@@ -429,29 +462,44 @@ class _DocumentEditorState extends State<DocumentEditor> {
                 width: double.infinity,
                 color: PerantColors.soft,
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
+                  horizontal: 16,
+                  vertical: 8,
                 ),
-                child: Wrap(
-                  spacing: 16,
-                  runSpacing: 4,
+                child: Row(
                   children: [
-                    Text(
-                      'Markdown · 版本 ${_saved.revision}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    Text(
-                      _dirty
-                          ? '有未保存修改 · 确认将失效'
-                          : confirmed
-                          ? '此版本已确认'
-                          : '草稿 · 尚未确认',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: confirmed
-                            ? PerantColors.accent
-                            : PerantColors.muted,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('版本 ${_saved.revision}'),
+                          Text(
+                            _saving
+                                ? '正在保存…'
+                                : _dirty
+                                ? '有未保存修改'
+                                : confirmed
+                                ? '版本已确认'
+                                : '草稿 · 待确认',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: confirmed
+                                      ? PerantColors.accent
+                                      : PerantColors.muted,
+                                ),
+                          ),
+                        ],
                       ),
+                    ),
+                    SegmentedButton<bool>(
+                      style: workspaceTabStyle,
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(value: false, label: Text('编辑')),
+                        ButtonSegment(value: true, label: Text('预览')),
+                      ],
+                      selected: {_preview},
+                      onSelectionChanged: (mode) =>
+                          setState(() => _preview = mode.single),
                     ),
                   ],
                 ),
@@ -492,86 +540,30 @@ class _DocumentEditorState extends State<DocumentEditor> {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 decoration: const BoxDecoration(
                   border: Border(top: BorderSide(color: PerantColors.line)),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                child: Row(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () async {
-                              await Clipboard.setData(
-                                ClipboardData(text: _text.text),
-                              );
-                              if (context.mounted)
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Markdown 已复制')),
-                                );
-                            },
-                            icon: const Icon(Icons.copy_outlined, size: 18),
-                            label: const Text('复制'),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: FilledButton(
-                            onPressed:
-                                _saving ||
-                                    _text.text.trim().isEmpty ||
-                                    confirmed
-                                ? null
-                                : () => _save(confirm: true),
-                            child: Text(confirmed ? '版本已确认' : '保存并确认'),
-                          ),
-                        ),
-                      ],
+                    Expanded(
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(padding: actionPadding),
+                        onPressed: _saving || !_dirty ? null : () => _save(),
+                        child: const Text('保存文档'),
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      children: [
-                        for (final format in [
-                          DocumentFormat.docx,
-                          DocumentFormat.pdf,
-                          DocumentFormat.markdown,
-                        ])
-                          TextButton(
-                            onPressed: confirmed && !_saving
-                                ? () => _export(format)
-                                : null,
-                            child: Text(
-                              '导出 ${format == DocumentFormat.markdown ? 'MD' : format.name.toUpperCase()}',
-                            ),
-                          ),
-                        PopupMenuButton<String>(
-                          enabled: confirmed && !_saving,
-                          tooltip: '制作课件或网页',
-                          onSelected: _make,
-                          itemBuilder: (_) => [
-                            const PopupMenuItem(
-                              value: 'outline',
-                              child: Text('从此资料生成课件大纲'),
-                            ),
-                            const PopupMenuItem(
-                              value: 'pptx',
-                              child: Text('将已确认大纲导出为 PPTX'),
-                            ),
-                            const PopupMenuItem(
-                              value: 'html',
-                              child: Text('导出静态网页 HTML'),
-                            ),
-                            if (defaultTargetPlatform == TargetPlatform.android)
-                              const PopupMenuItem(
-                                value: 'page',
-                                child: Text('在工作区编辑并预览网页'),
-                              ),
-                          ],
-                        ),
-                      ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(padding: actionPadding),
+                        onPressed: _saving || _text.text.trim().isEmpty
+                            ? null
+                            : confirmed
+                            ? () => _export(DocumentFormat.pdf)
+                            : () => _save(confirm: true),
+                        child: Text(confirmed ? '导出 PDF' : '保存并确认'),
+                      ),
                     ),
                   ],
                 ),

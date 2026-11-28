@@ -31,7 +31,7 @@
 </p>
 
 > [!NOTE]
-> PerAnt is an early development preview. The source is at **0.0.33+2042**, and implementation and testing focus on **Android ARM64**. The newest public package is the 0.0.14 real-device acceptance build, and 0.0.1 is the newest one published with complete corresponding source. Some features below arrived in 0.0.15 or later and require [building from source](#build-from-source). The app interface and most project documents are currently in Simplified Chinese.
+> PerAnt is an early development preview. The source is at **0.0.34+2043**, and implementation and testing focus on **Android ARM64**. The newest public package is the 0.0.14 real-device acceptance build, and 0.0.1 is the newest one published with complete corresponding source. Some features below arrived in 0.0.15 or later and require [building from source](#build-from-source). The app interface and most project documents are currently in Simplified Chinese.
 
 <details>
 <summary><b>Table of contents</b></summary>
@@ -120,7 +120,7 @@ Unedited screenshots of the regular APK on an Android emulator. The lists contai
 
 ### Files, library and memory
 
-- 「文件 → 文档资料」 (Files → Documents) creates or imports TXT, Markdown, DOCX and text-based PDF. Each document keeps its revisions and diffs, and a confirmed revision exports offline to Word and PDF.
+- 「文件 → 文档资料」 (Files → Documents) creates or imports TXT, Markdown, DOCX and text-based PDF. The editor keeps Edit, Preview and Save visible while you work. Confirm a revision to export it as PDF from the bottom bar. Revision history, diffs and offline Word export are in the document menu. [Android editor screenshot](docs/images/document-editor-android-v034.png)
 - Chinese keyword search uses SQLite FTS4, and tapping a hit opens the matching revision with the text selected. Optional offline semantic search uses a BGE Chinese model of about 24.1 MB, downloaded or imported from 「文件 → 资料备份与诊断 → 离线语义检索」.
 - 「资料备份与诊断 → 长期记忆」 (long-term memory) lets you view, edit and delete preferences extracted on the device, or pause extraction.
 - A workspace backup includes documents with their history, conversations, tasks, preferences and memories. It never includes credentials.
@@ -164,7 +164,7 @@ A normal install needs only the APK. Reassembling and verifying the source volum
 
 Run `tool/check` locally to reproduce the automated checks. Each version's implementation, test counts and device records are in [Development status](docs/DEVELOPMENT_STATUS.md).
 
-**Automated checks.** For 0.0.33, formatting, static analysis and 364 regular tests pass. The checks include README links, version alignment, chat authorization and desktop handback.
+**Automated checks.** For 0.0.34, formatting, static analysis and 364 regular tests pass. The checks cover README links, version alignment, document saving with the keyboard open and the confirmation required for export.
 
 **Real-model testing.**
 
@@ -238,7 +238,7 @@ Install the build on a USB-debugging-enabled device running Android 10 or later:
 
 ```sh
 adb devices
-adb install -r artifacts/apk/PerAnt-0.0.33-debug-arm64.apk
+adb install -r artifacts/apk/PerAnt-0.0.34-debug-arm64.apk
 ```
 
 For development, run `tool/flutterw devices`, then `../../tool/flutterw run -d <device-id>` inside `apps/perant`. Device integration tests run on demand, for example `../../tool/flutterw test integration_test/native_smoke_test.dart -d <device-id>`. Mobile behaviour is verified with the native APK on a device or emulator, never with a web preview.

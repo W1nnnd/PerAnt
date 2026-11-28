@@ -1,5 +1,9 @@
 # README 截图来源
 
+## 0.0.34 文档编辑器
+
+[Android 文档编辑器原图](document-editor-android-v034.png)来自 Android API 37 x86_64 模拟器上的普通 APK。截图为正在编辑测试文档的画面，Gboard 打开，正文和两个保存按钮均可见。窗口为 320 × 640 dp，系统字体为 1.5 倍，原图为 960 × 1920，SHA-256 为 `1d25defd18223bc2814aa67e0c39fdaa4d956936301a8baf3e8db88fbd0e27c8`。
+
 ## 0.0.33 确认发送
 
 [Android 授权弹层原图](authorization-android-v033.png)来自 Android API 37 x86_64 模拟器上的普通 APK，使用回环服务和演示草稿。窗口为 320 × 640 dp，系统字体为 1.5 倍，原图为 960 × 1920，SHA-256 为 `af98a0a136ec467fb0964749634b849d9c8d2275eda4dbe350cce65e10d29532`。

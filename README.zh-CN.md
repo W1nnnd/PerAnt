@@ -31,7 +31,7 @@
 </p>
 
 > [!NOTE]
-> PerAnt 处于早期开发预览。当前源码为 **0.0.33+2042**，实现和验证集中在 **Android ARM64**。公开安装包最新为 0.0.14 真机验收包，带完整对应源码的是 0.0.1。下文介绍的部分功能在 0.0.15 及以后加入，需要[从源码构建](#从源码构建-android-apk)。iOS 运行时、长期后台和实体手机验收仍在开发计划中。
+> PerAnt 处于早期开发预览。当前源码为 **0.0.34+2043**，实现和验证集中在 **Android ARM64**。公开安装包最新为 0.0.14 真机验收包，带完整对应源码的是 0.0.1。下文介绍的部分功能在 0.0.15 及以后加入，需要[从源码构建](#从源码构建-android-apk)。iOS 运行时、长期后台和实体手机验收仍在开发计划中。
 
 <details>
 <summary><b>目录</b></summary>
@@ -120,7 +120,7 @@ Flutter 负责共享界面与业务逻辑，原生组件连接 Linux、图形桌
 
 ### 文件、资料与记忆
 
-- 「文件 → 文档资料」可以新建或导入 TXT、Markdown、DOCX 和文字 PDF。打开文档可查看历史修订与差异，确认版本后离线导出 Word 和 PDF。
+- 「文件 → 文档资料」可以新建或导入 TXT、Markdown、DOCX 和文字 PDF。编辑时可直接切换预览并从底部保存。确认版本后，底栏可导出 PDF。历史版本、差异和离线 Word 导出在「文档操作」菜单中。[Android 编辑器原图](docs/images/document-editor-android-v034.png)
 - 中文关键词检索基于 SQLite FTS4，点命中片段会打开对应修订并选中原文。可选的离线语义检索使用约 24.1 MB 的 BGE 中文模型，在「文件 → 资料备份与诊断 → 离线语义检索」下载或导入。
 - 「资料备份与诊断 → 长期记忆」可查看、修改和删除本机提取的偏好，也可暂停自动提取。
 - 工作区备份包含文档及历史、对话、任务、偏好和记忆，不包含凭据。
@@ -164,7 +164,7 @@ Flutter 负责共享界面与业务逻辑，原生组件连接 Linux、图形桌
 
 在本地运行 `tool/check` 即可复现自动检查。每个版本的实现、测试数和设备记录见[开发状态](docs/DEVELOPMENT_STATUS.md)。
 
-**自动检查。** 0.0.33 通过格式检查、静态分析和 364 项常规测试，覆盖 README 链接与版本同步、聊天授权和桌面交回。
+**自动检查。** 0.0.34 通过格式检查、静态分析和 364 项常规测试，覆盖 README 链接与版本同步、键盘打开时的文档保存，以及导出前的版本确认。
 
 **真实模型实测。**
 
@@ -238,7 +238,7 @@ tool/build-apk
 
 ```sh
 adb devices
-adb install -r artifacts/apk/PerAnt-0.0.33-debug-arm64.apk
+adb install -r artifacts/apk/PerAnt-0.0.34-debug-arm64.apk
 ```
 
 开发调试时先执行 `tool/flutterw devices`，再在 `apps/perant` 中运行 `../../tool/flutterw run -d <设备ID>`。设备集成测试按需运行，例如 `../../tool/flutterw test integration_test/native_smoke_test.dart -d <设备ID>`。移动端以原生 APK 和设备或模拟器验证，不以网页预览替代。

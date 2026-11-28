@@ -777,7 +777,9 @@ void main() {
           .controller!;
       for (final accept in [false, true]) {
         editor.selection = const TextSelection(baseOffset: 2, extentOffset: 4);
-        await tester.tap(find.byTooltip('用本地模型润色所选原文'));
+        await tester.tap(find.byTooltip('文档操作'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('用本地模型润色所选原文'));
         await tester.pumpAndSettle();
         Navigator.of(tester.element(find.text('润色所选原文'))).pop('新文');
         await tester.pumpAndSettle();
@@ -787,7 +789,7 @@ void main() {
         expect(editor.text, accept ? '开头新文结尾' : '开头原文结尾');
         expect(controller.documents.single.markdown, '开头原文结尾');
       }
-      await tester.tap(find.byTooltip('保存文档'));
+      await tester.tap(find.text('保存文档'));
       await tester.pumpAndSettle();
       expect(controller.documents.single.markdown, '开头新文结尾');
       expect(controller.documents.single.history.last.markdown, '开头原文结尾');
@@ -797,7 +799,9 @@ void main() {
   testWidgets('create, edit, confirm and preview an actual document', (
     tester,
   ) async {
-    final controller = await launch(tester, const Size(390, 900));
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final controller = await launch(tester, const Size(320, 640));
     await tester.tap(find.byTooltip('文件'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('新建'));
@@ -816,16 +820,35 @@ void main() {
     final confirmedSnapshot = await controller.persistence.load();
     expect(confirmedSnapshot.documents.single.isConfirmed, isTrue);
     final confirmedRevision = controller.documents.single.revision;
-    await tester.tap(find.byTooltip('预览 Markdown'));
+    await tester.tap(find.text('预览'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('版本已确认'), findsOneWidget);
-    await tester.tap(find.byTooltip('继续编辑'));
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, '导出 PDF'))
+          .onPressed,
+      isNotNull,
+    );
+    await tester.tap(find.text('编辑'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '# 工作记录\n\n已更新的会议内容。');
     await tester.pump();
-    expect(find.text('有未保存修改 · 确认将失效'), findsOneWidget);
-    await tester.tap(find.byTooltip('保存文档'));
+    expect(find.text('有未保存修改'), findsOneWidget);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(TextField)).height, greaterThan(100));
+    for (final action in [
+      find.widgetWithText(OutlinedButton, '保存文档'),
+      find.widgetWithText(FilledButton, '保存并确认'),
+    ]) {
+      expect(tester.getRect(action).bottom, lessThanOrEqualTo(360));
+      expect(tester.getSize(action).height, greaterThanOrEqualTo(48));
+    }
+    await tester.tap(find.text('保存文档'));
+    await tester.pumpAndSettle();
+    expect(find.text('草稿 · 待确认'), findsOneWidget);
+    tester.view.resetViewInsets();
     await tester.pumpAndSettle();
     expect(controller.documents.single.isConfirmed, isFalse);
     expect(
@@ -837,19 +860,25 @@ void main() {
     expect(reopenedDocument.isConfirmed, isFalse);
     expect(reopenedDocument.revision, controller.documents.single.revision);
     expect(reopenedDocument.markdown, '# 工作记录\n\n已更新的会议内容。');
-    await tester.tap(find.byTooltip('版本历史与差异'));
+    await tester.tap(find.byTooltip('文档操作'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('版本历史与差异'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('版本 $confirmedRevision'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('将此版本载入草稿'));
     await tester.pumpAndSettle();
-    expect(find.text('有未保存修改 · 确认将失效'), findsOneWidget);
+    expect(find.text('有未保存修改'), findsOneWidget);
     expect(controller.documents.single.markdown, reopenedDocument.markdown);
+    await tester.tap(find.byTooltip('文档操作'));
+    await tester.pumpAndSettle();
     expect(
       tester
-          .widget<TextButton>(find.widgetWithText(TextButton, '导出 PDF'))
-          .onPressed,
-      isNull,
+          .widget<PopupMenuItem<VoidCallback>>(
+            find.widgetWithText(PopupMenuItem<VoidCallback>, '导出 PDF'),
+          )
+          .enabled,
+      isFalse,
     );
     expect(tester.takeException(), isNull);
   });

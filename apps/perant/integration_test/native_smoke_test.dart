@@ -94,7 +94,7 @@ void main() {
           tester,
           () =>
               first.controller.documents.length == 1 &&
-              find.byTooltip('保存文档').evaluate().isNotEmpty,
+              find.text('保存文档').evaluate().isNotEmpty,
           reason:
               'The document editor did not open after native SQLite creation.',
         );
