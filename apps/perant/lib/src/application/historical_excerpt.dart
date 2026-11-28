@@ -148,9 +148,14 @@ class HistoricalExcerpt {
     }
   }
 
+  ChatCitation get citation =>
+      ChatCitation(source, title, offset, offset + text.length);
+
+  String get payloadTitle => String.fromCharCodes(title.runes.take(80));
+
   Map<String, Object?> toPayload(int n) => {
     'citation': 'S$n',
-    'title': String.fromCharCodes(title.runes.take(80)),
+    'title': payloadTitle,
     'excerpt': text,
   };
 }

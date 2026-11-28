@@ -6,6 +6,7 @@ import '../data/library_search.dart';
 import '../data/semantic_index.dart';
 import '../application/historical_excerpt.dart';
 import '../application/workspace_controller.dart';
+import 'theme.dart';
 
 typedef HistoricalQuestion = ({
   String prompt,
@@ -81,90 +82,146 @@ class _HistoricalQuestionPageState extends State<HistoricalQuestionPage> {
     }
   }
 
+  Future<void> _review() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final request = (
+      prompt: prompt.text.trim(),
+      excerpts: selected.values.toList(),
+    );
+    final profile = widget.profile;
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('核对并发送'),
+        scrollable: true,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+        titlePadding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+        contentPadding: const EdgeInsets.fromLTRB(18, 6, 18, 10),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${profile.displayName} · ${profile.modelId}'),
+            const SizedBox(height: 6),
+            SelectableText(profile.apiEndpoint.toString()),
+            const Divider(height: 26),
+            Text(request.prompt),
+            for (final (index, excerpt) in request.excerpts.indexed) ...[
+              const SizedBox(height: 14),
+              Text(
+                'S${index + 1} · ${excerpt.payloadTitle}',
+                style: Theme.of(dialogContext).textTheme.titleMedium,
+              ),
+              SelectableText(excerpt.text),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('返回修改'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('授权发送'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && approved == true) Navigator.pop(context, request);
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('引用本机资料提问')),
     body: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextFormField(
-            controller: prompt,
-            minLines: 2,
-            maxLines: 4,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: '本轮问题'),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: term,
-            maxLength: 128,
-            onSubmitted: (_) => _search(),
-            decoration: InputDecoration(
-              labelText: '查找资料或记忆',
-              suffixIcon: IconButton(
-                onPressed: searching ? null : _search,
-                icon: const Icon(Icons.search),
-                tooltip: '查找引用',
+          Expanded(child: _picker()),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+            child: FilledButton.icon(
+              onPressed:
+                  selected.isEmpty || prompt.text.trim().isEmpty || searching
+                  ? null
+                  : _review,
+              icon: const Icon(Icons.arrow_forward_rounded),
+              label: Text(
+                selected.isEmpty ? '核对引用' : '核对 ${selected.length} 段引用',
               ),
             ),
-          ),
-          if (searching) const LinearProgressIndicator(),
-          if (info != null) Text(info!),
-          for (final e in available)
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(e.title),
-              subtitle: Text(
-                e.text,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
-              value: selected.containsKey((e.source, e.offset)),
-              onChanged: (checked) {
-                setState(() {
-                  final k = (e.source, e.offset);
-                  if (checked != true) {
-                    selected.remove(k);
-                  } else if (selected.length < 5) {
-                    selected[k] = e;
-                  } else {
-                    info = '每轮最多选 5 个片段。';
-                  }
-                });
-              },
-            ),
-          const Divider(),
-          Text('本轮将发送的片段（${selected.length}/5）'),
-          for (final e in selected.values)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(e.title),
-              subtitle: Text(e.text),
-              trailing: IconButton(
-                tooltip: '移除引用',
-                onPressed: () =>
-                    setState(() => selected.remove((e.source, e.offset))),
-                icon: const Icon(Icons.close),
-              ),
-            ),
-          const SizedBox(height: 12),
-          Text(
-            '目的地：${widget.profile.displayName} · ${widget.profile.baseUrl.host} · ${widget.profile.modelId}。本次只发送上面的问题与勾选的原文，按该服务账户计费。',
-          ),
-          const SizedBox(height: 8),
-          FilledButton(
-            onPressed:
-                selected.isEmpty || prompt.text.trim().isEmpty || searching
-                ? null
-                : () => Navigator.pop(context, (
-                    prompt: prompt.text.trim(),
-                    excerpts: selected.values.toList(),
-                  )),
-            child: const Text('授权发送选中的片段'),
           ),
         ],
       ),
     ),
+  );
+
+  Widget _picker() => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      TextFormField(
+        controller: prompt,
+        minLines: 2,
+        maxLines: 4,
+        onChanged: (_) => setState(() {}),
+        decoration: const InputDecoration(labelText: '本轮问题'),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: term,
+        maxLength: 128,
+        onSubmitted: (_) => _search(),
+        decoration: InputDecoration(
+          labelText: '查找资料或记忆',
+          suffixIcon: IconButton(
+            onPressed: searching ? null : _search,
+            icon: const Icon(Icons.search),
+            tooltip: '查找引用',
+          ),
+        ),
+      ),
+      if (searching) const LinearProgressIndicator(),
+      if (info != null) Text(info!),
+      if (selected.isNotEmpty)
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final (index, e) in selected.values.indexed)
+              InputChip(
+                backgroundColor: PerantColors.soft,
+                label: Text(
+                  'S${index + 1} · ${e.title}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                deleteButtonTooltipMessage: '移除引用',
+                onDeleted: () =>
+                    setState(() => selected.remove((e.source, e.offset))),
+              ),
+          ],
+        ),
+      for (final e in available)
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(e.title),
+          subtitle: Text(e.text, maxLines: 3, overflow: TextOverflow.ellipsis),
+          value: selected.containsKey((e.source, e.offset)),
+          onChanged: (checked) {
+            setState(() {
+              final k = (e.source, e.offset);
+              if (checked != true) {
+                selected.remove(k);
+              } else if (selected.length < 5) {
+                selected[k] = e;
+              } else {
+                info = '每轮最多选 5 个片段。';
+              }
+            });
+          },
+        ),
+    ],
   );
 }

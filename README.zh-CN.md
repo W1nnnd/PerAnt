@@ -30,7 +30,7 @@
 </p>
 
 > [!NOTE]
-> 公开预览 **0.0.14** 适用于 Android 10 及以上的 ARM64 手机。尝试文档历史、本地模型安装等新功能，可构建当前源码 **0.0.36+2045**。应用界面为简体中文。[从源码构建](#从源码构建-android-apk)
+> 公开预览 **0.0.14** 适用于 Android 10 及以上的 ARM64 手机。尝试对话引用、本地模型安装等新功能，可构建当前源码 **0.0.37+2046**。应用界面为简体中文。[从源码构建](#从源码构建-android-apk)
 
 <details>
 <summary><b>目录</b></summary>
@@ -101,7 +101,7 @@ Flutter 负责共享界面与业务逻辑，原生组件连接 Linux、图形桌
 - 支持多会话、任务进度、逐步操作记录和用户接管。任务卡列出保存份数和发送文字的次数，任务记录按保存的网页标题显示。
 - 首次引导可以跳过。内置 OpenAI、Claude、Gemini、DeepSeek、通义千问 / 百炼、Kimi、GLM / 智谱、MiniMax 共 8 家预设。也可以自定义 OpenAI 格式服务的地址、协议（Chat Completions / Responses）、模型和采样参数。
 - 可从当前服务读取模型列表或手填 ID，并保存、切换多个配置。连接测试发送固定短文本，工具测试用两轮固定消息核对工具调用。「模型与偏好设置」页顶显示正在使用的模型、协议和验证结果，编辑中的配置选「保存并启用」后才切换。
-- 在「引用本机资料提问」中预览并勾选最多五段原文或记忆，只把所选材料发给已配置的模型。
+- 在「引用本机资料提问」中勾选最多五段原文或记忆，核对本轮问题、完整接收地址和所选片段后发送。点回答下的来源可回看引用的修订。[Android 原图](docs/images/README.md#0037-资料问答)
 
 ### 手机里的 Linux 电脑
 
@@ -237,7 +237,7 @@ tool/build-apk
 
 ```sh
 adb devices
-adb install -r artifacts/apk/PerAnt-0.0.36-debug-arm64.apk
+adb install -r artifacts/apk/PerAnt-0.0.37-debug-arm64.apk
 ```
 
 开发调试时先执行 `tool/flutterw devices`，再在 `apps/perant` 中运行 `../../tool/flutterw run -d <设备ID>`。设备集成测试按需运行，例如 `../../tool/flutterw test integration_test/native_smoke_test.dart -d <设备ID>`。移动端以原生 APK 和设备或模拟器验证，不以网页预览替代。

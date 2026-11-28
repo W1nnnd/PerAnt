@@ -179,6 +179,29 @@ final class ConversationThread {
       );
 }
 
+final class ChatCitation {
+  const ChatCitation(this.source, this.title, this.start, this.end);
+
+  final SourceVersion source;
+  final String title;
+  final int start;
+  final int end;
+
+  Map<String, Object?> toJson() => {
+    'source': source.toJson(),
+    'title': title,
+    'start': start,
+    'end': end,
+  };
+
+  factory ChatCitation.fromJson(Map<String, Object?> json) => ChatCitation(
+    SourceVersion.fromJson(Map<String, Object?>.from(json['source']! as Map)),
+    json['title']! as String,
+    json['start']! as int,
+    json['end']! as int,
+  );
+}
+
 final class ChatEntry {
   const ChatEntry({
     required this.id,
@@ -188,6 +211,7 @@ final class ChatEntry {
     this.conversationId = 'main',
     this.source = ChatEntrySource.cloud,
     this.documentId,
+    this.citations = const [],
   });
   final String id;
   final ChatRole role;
@@ -196,6 +220,7 @@ final class ChatEntry {
   final String conversationId;
   final ChatEntrySource source;
   final String? documentId;
+  final List<ChatCitation> citations;
   ChatEntry withText(String value) => ChatEntry(
     id: id,
     role: role,
@@ -204,6 +229,7 @@ final class ChatEntry {
     conversationId: conversationId,
     source: source,
     documentId: documentId,
+    citations: citations,
   );
   Map<String, Object?> toJson() => {
     'id': id,
@@ -213,6 +239,8 @@ final class ChatEntry {
     'conversationId': conversationId,
     'source': source.name,
     'documentId': documentId,
+    if (citations.isNotEmpty)
+      'citations': citations.map((citation) => citation.toJson()).toList(),
   };
   factory ChatEntry.fromJson(Map<String, Object?> json) => ChatEntry(
     id: json['id']! as String,
@@ -222,6 +250,10 @@ final class ChatEntry {
     conversationId: json['conversationId'] as String? ?? 'main',
     source: ChatEntrySource.values.byName(json['source'] as String? ?? 'cloud'),
     documentId: json['documentId'] as String?,
+    citations: [
+      for (final item in json['citations'] as List? ?? const [])
+        ChatCitation.fromJson(Map<String, Object?>.from(item as Map)),
+    ],
   );
 }
 

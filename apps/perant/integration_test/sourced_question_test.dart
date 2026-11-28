@@ -54,7 +54,10 @@ void main() {
           ),
           'local-test-only',
         );
-        await c.createDocument(title: '开票办法', markdown: '发票抬头是青桥。');
+        final original = await c.createDocument(
+          title: '开票办法',
+          markdown: '发票抬头是青桥。',
+        );
         await c.createDocument(title: '个人备忘', markdown: '绝对不应出现在网络请求中。');
         await tester.pumpWidget(PerantApp(controller: c));
         await tester.pumpAndSettle();
@@ -73,9 +76,14 @@ void main() {
         await tester.tap(find.text('开票办法'));
         await tester.pumpAndSettle();
         expect(payloads, isEmpty);
-        final send = find.text('授权发送选中的片段');
-        await tester.ensureVisible(send);
-        await tester.tap(send);
+        await tester.tap(find.text('核对 1 段引用'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('http://127.0.0.1:${server.port}/v1/chat/completions'),
+          findsOneWidget,
+        );
+        expect(payloads, isEmpty);
+        await tester.tap(find.text('授权发送'));
         for (
           var i = 0;
           i < 100 && (c.tasks.isEmpty || !c.tasks.first.status.isTerminal);
@@ -86,11 +94,31 @@ void main() {
         expect(payloads.single, contains('青桥'));
         expect(payloads.single, isNot(contains('绝对不应')));
         expect(c.messages.last.text, contains('[S1]'));
+        expect(c.messages.last.citations.single.source.version, '1');
         final state = await store.load();
         expect(state.tasks.last.steps.single.resultSummary, contains('开票办法'));
+        await c.saveDocument(original.id, '发票抬头已改成白桥。');
         await c.send('接下来的普通消息', cloudApproved: true);
         expect(payloads, hasLength(2));
         expect(payloads.last, isNot(contains('青桥')));
+        final reopenedStore = await openPersistence(databaseName: name);
+        final reopened = WorkspaceController(
+          persistence: reopenedStore,
+          credentials: MemoryCredentialStore(),
+        );
+        try {
+          await reopened.initialize();
+          final answer = reopened.messages.singleWhere(
+            (m) => m.citations.isNotEmpty,
+          );
+          expect(
+            await reopened.readCitation(answer.citations.single),
+            '发票抬头是青桥。',
+          );
+        } finally {
+          reopened.dispose();
+          await reopenedStore.close();
+        }
       } finally {
         await tester.pumpWidget(const SizedBox());
         c.dispose();

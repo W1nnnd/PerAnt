@@ -30,7 +30,7 @@
 </p>
 
 > [!NOTE]
-> The public **0.0.14** preview runs on Android 10+ ARM64. To try newer features such as document revision history and local model setup, build **0.0.36+2045** from source. The app interface is in Simplified Chinese. [Build from source](#build-from-source)
+> The public **0.0.14** preview runs on Android 10+ ARM64. To try newer features such as chat citations and local model setup, build **0.0.37+2046** from source. The app interface is in Simplified Chinese. [Build from source](#build-from-source)
 
 <details>
 <summary><b>Table of contents</b></summary>
@@ -101,7 +101,7 @@ Unedited screenshots of the regular APK on an Android emulator. The lists contai
 - Multiple conversations, task progress, step-by-step operation records and user takeover. Task cards show how many files were saved and how many times text was sent. Task history lists tasks by the title of the page they saved.
 - The first-run setup can be skipped. Eight presets are built in: OpenAI, Claude, Gemini, DeepSeek, Qwen / Bailian, Kimi, GLM / Zhipu and MiniMax. You can also define any OpenAI-compatible service with its own endpoint, protocol (Chat Completions or Responses), model and sampling parameters.
 - Fetch the model list from the current service or enter an ID by hand, then save and switch between several profiles. The connection test sends a fixed short prompt, and the tool test checks a two-turn tool call round trip. The top of 「模型与偏好设置」 (model and preference settings) shows the active model, protocol and verification result. A profile you are editing takes over only after you choose 「保存并启用」 (save and enable).
-- 「引用本机资料提问」 (ask with local sources) previews up to five passages or memories. Only the passages you select are sent to the configured model.
+- 「引用本机资料提问」 (ask with local sources) lets you review the question, exact endpoint and up to five selected passages or memories before sending. Tap a source beneath the answer to read the cited revision. [Android screenshots](docs/images/README.md#0037-资料问答)
 
 ### A Linux computer on your phone
 
@@ -237,7 +237,7 @@ Install the build on a USB-debugging-enabled device running Android 10 or later:
 
 ```sh
 adb devices
-adb install -r artifacts/apk/PerAnt-0.0.36-debug-arm64.apk
+adb install -r artifacts/apk/PerAnt-0.0.37-debug-arm64.apk
 ```
 
 For development, run `tool/flutterw devices`, then `../../tool/flutterw run -d <device-id>` inside `apps/perant`. Device integration tests run on demand, for example `../../tool/flutterw test integration_test/native_smoke_test.dart -d <device-id>`. Mobile behaviour is verified with the native APK on a device or emulator, never with a web preview.

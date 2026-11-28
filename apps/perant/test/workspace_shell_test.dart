@@ -704,12 +704,12 @@ void main() {
   );
 
   testWidgets(
-    'source picker previews the exact snippet and sends only on explicit approval',
+    'source review stays reachable and the answer can reopen its original revision',
     (tester) async {
       final requests = <String>[];
       final controller = await launch(
         tester,
-        const Size(430, 980),
+        const Size(320, 680),
         gateway: OpenAiGateway(
           client: MockClient((r) async {
             requests.add(utf8.decode(r.bodyBytes));
@@ -721,6 +721,8 @@ void main() {
           }),
         ),
       );
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await controller.configure(
         ProviderProfile(
           id: 'source-test',
@@ -732,7 +734,10 @@ void main() {
         ),
         'fixture-key',
       );
-      await controller.createDocument(title: '入账指南', markdown: '个人报销请在周五提交。');
+      final document = await controller.createDocument(
+        title: '入账指南',
+        markdown: '个人报销请在周五提交。',
+      );
       await tester.tap(find.byTooltip('文件'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('资料备份与诊断'));
@@ -741,15 +746,34 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField), '什么时候报销？');
       await tester.enterText(find.byType(TextField).last, '报销');
+      FocusManager.instance.primaryFocus?.unfocus();
       await tester.tap(find.byTooltip('查找引用'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('入账指南'));
       await tester.pumpAndSettle();
-      expect(find.text('个人报销请在周五提交。'), findsNWidgets(2));
       expect(requests, isEmpty);
-      final send = find.text('授权发送选中的片段');
-      await tester.ensureVisible(send);
-      await tester.tap(send);
+      final review = find.text('核对 1 段引用');
+      await tester.tap(review);
+      await tester.pumpAndSettle();
+      final dialog = find.byType(AlertDialog);
+      for (final value in [
+        'https://example.invalid/v1/chat/completions',
+        '什么时候报销？',
+        'S1 · 入账指南',
+        '个人报销请在周五提交。',
+      ]) {
+        expect(
+          find.descendant(of: dialog, matching: find.text(value)),
+          findsOneWidget,
+        );
+      }
+      expect(requests, isEmpty);
+      await tester.tap(find.text('返回修改'));
+      await tester.pumpAndSettle();
+      expect(requests, isEmpty);
+      await tester.tap(review);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('授权发送'));
       for (var i = 0; i < 30 && requests.isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 30));
         await tester.runAsync(() => Future<void>.delayed(Duration.zero));
@@ -757,6 +781,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(requests.single, contains('个人报销请在周五提交。'));
       expect(requests.single, isNot(contains('fixture-key')));
+      await controller.saveDocument(document.id, '个人报销改为周四提交。');
+      await tester.pumpAndSettle();
+      final citation = find.text('S1 · 入账指南');
+      await tester.scrollUntilVisible(
+        citation,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(citation);
+      await tester.pumpAndSettle();
+      expect(find.text('文档版本 v1'), findsOneWidget);
+      expect(find.text('个人报销请在周五提交。'), findsOneWidget);
+      expect(find.text('个人报销改为周四提交。'), findsNothing);
+      await tester.tap(find.byTooltip('关闭弹层'));
+      await tester.pumpAndSettle();
+      await controller.deleteDocument(document.id);
+      await tester.pumpAndSettle();
+      await tester.tap(citation);
+      await tester.pumpAndSettle();
+      expect(find.text('引用的原文已不可用。'), findsOneWidget);
+      expect(requests, hasLength(1));
     },
   );
 

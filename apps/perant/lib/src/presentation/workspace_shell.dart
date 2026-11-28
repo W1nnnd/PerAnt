@@ -2163,6 +2163,24 @@ class _WorkspaceShellState extends State<WorkspaceShell>
                   ),
                   imageBuilder: (uri, title, alt) => Text(alt ?? '图片预览暂不加载'),
                 ),
+              if (message.text.isNotEmpty && message.citations.isNotEmpty) ...[
+                const Divider(height: 22),
+                Text('本轮引用', style: Theme.of(context).textTheme.bodySmall),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final (index, citation) in message.citations.indexed)
+                      ActionChip(
+                        label: Text(
+                          'S${index + 1} · ${citation.title}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        onPressed: () => _showCitation(index + 1, citation),
+                      ),
+                  ],
+                ),
+              ],
               if (message.source == ChatEntrySource.localPython && !user)
                 const Padding(
                   padding: EdgeInsets.only(top: 8),
@@ -2191,6 +2209,34 @@ class _WorkspaceShellState extends State<WorkspaceShell>
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Future<void> _showCitation(int number, ChatCitation citation) async {
+    await _sheet<void>(
+      title: '来源 S$number',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(citation.title, style: Theme.of(context).textTheme.titleMedium),
+          if (citation.source.sourceId.startsWith('doc:'))
+            Text('文档版本 v${citation.source.version}'),
+          const SizedBox(height: 12),
+          FutureBuilder<String?>(
+            future: controller.readCitation(citation),
+            builder: (_, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const LinearProgressIndicator();
+              }
+              if (snapshot.hasError) return const Text('暂时无法读取此来源。');
+              final text = snapshot.data;
+              return text == null
+                  ? const Text('引用的原文已不可用。')
+                  : SelectableText(text);
+            },
+          ),
+        ],
       ),
     );
   }

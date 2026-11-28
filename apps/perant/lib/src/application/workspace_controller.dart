@@ -658,6 +658,34 @@ final class WorkspaceController extends ChangeNotifier {
     _notify();
   }
 
+  Future<String?> readCitation(ChatCitation citation) async {
+    final source = citation.source;
+    final id = source.sourceId;
+    if (id.startsWith('memory:')) {
+      final memory = state.memories.records[id.substring('memory:'.length)];
+      return memory != null && HistoricalExcerpt.memory(memory).source == source
+          ? memory.text
+          : null;
+    }
+    if (!id.startsWith('doc:')) return null;
+
+    final doc = state.documents.where((d) => 'doc:${d.id}' == id).firstOrNull;
+    if (doc == null) return null;
+    final revision = int.tryParse(source.version);
+    final version = doc.revision == revision
+        ? doc.currentVersion
+        : doc.history.where((v) => v.revision == revision).firstOrNull;
+    if (version == null) return null;
+    final body = await version.readOnce();
+    if (!state.documents.any((d) => d.id == doc.id) ||
+        citation.start < 0 ||
+        citation.end <= citation.start ||
+        citation.end > body.length) {
+      return null;
+    }
+    return body.substring(citation.start, citation.end);
+  }
+
   Future<void> restoreWorkspace(WorkspaceState replacement) async {
     _ensureConfigurationIdle();
     if (isSending || isTesting || replacement.savedProfiles.isNotEmpty)
@@ -772,8 +800,6 @@ final class WorkspaceController extends ChangeNotifier {
     Future<bool> Function(String command)? approveContainerCommand,
   }) async {
     final evidence = List<HistoricalExcerpt>.unmodifiable(historical);
-    if (evidence.isNotEmpty)
-      await HistoricalExcerpt.verify(evidence, state, persistence);
     if (containerEnabled) {
       if (evidence.isNotEmpty) throw StateError('本轮资料授权仅供普通问答使用。');
       return _sendContainer(
@@ -795,6 +821,16 @@ final class WorkspaceController extends ChangeNotifier {
       return;
     if (text.runes.length > 20000) throw ArgumentError('本轮输入请控制在 2 万字以内。');
     final conversationId = state.activeConversationId;
+    if (evidence.isNotEmpty) {
+      await HistoricalExcerpt.verify(evidence, state, persistence);
+      _ensureConfigurationIdle();
+      if (!identical(profile, selected) ||
+          state.activeConversationId != conversationId ||
+          isSending ||
+          isTesting) {
+        throw StateError('模型或对话已变化，请重新核对资料。');
+      }
+    }
     final protocolHistory = _protocolHistories.putIfAbsent(
       conversationId,
       () => [],
@@ -866,6 +902,7 @@ final class WorkspaceController extends ChangeNotifier {
         text: '',
         createdAt: now,
         conversationId: conversationId,
+        citations: [for (final excerpt in evidence) excerpt.citation],
       ),
     );
     task = TaskStateMachine.transition(

@@ -1,5 +1,14 @@
 # README 截图来源
 
+## 0.0.37 资料问答
+
+两张原图来自 Android API 37 x86_64 模拟器上的 0.0.37 普通 APK，采用合成资料和回环服务。窗口为 320 × 680 dp，系统字体 1.5 倍，PNG 尺寸为 960 × 2040。重启回看时原文已另存为 v3，回答的引用仍指向 v2。
+
+| 图片 | SHA-256 |
+| --- | --- |
+| [发送前核对](source-review-android-v037.png) | `aa9a9f6d6d7a9ff37426d4ff4ec61847bb34f3f83303ac7b31779bc0f14e2fe3` |
+| [重启后打开引用](source-reopen-android-v037.png) | `d593552b47d45b7d6444ab789d38fc2cf582358d462ee0ad9c639058284af6bf` |
+
 ## 0.0.35 本地模型
 
 [Android 本地模型页原图](local-model-android-v035.png)来自 Android API 37 x86_64 模拟器上的普通 APK。应用已加载实际的 Qwen3.5-0.8B，截图时正在用 Gboard 输入离线问题。窗口为 320 × 640 dp，系统字体为 1.5 倍，原图为 960 × 1920，SHA-256 为 `20ba34badf606b5790dd04b54ad8ac06273051ef0a9b3af17a24c357b8515bb3`。
