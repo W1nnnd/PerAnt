@@ -13,10 +13,7 @@ import 'package:perant/src/data/workspace_state.dart';
 import 'package:perant/src/perant_app.dart';
 
 const _captureEnabled = bool.fromEnvironment('PERANT_CAPTURE_UI');
-const _chineseFontPath = String.fromEnvironment(
-  'PERANT_CAPTURE_FONT',
-  defaultValue: '/System/Library/Fonts/Supplemental/Arial Unicode.ttf',
-);
+const _chineseFontPath = String.fromEnvironment('PERANT_CAPTURE_FONT');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -26,16 +23,28 @@ void main() {
   setUpAll(() async {
     if (!_captureEnabled) return;
     // Only this opt-in render replaces the test engine's default Ahem family.
-    await _loadFont('PerAntPreview', _chineseFontPath);
+    await _loadFont(
+      'PerAntPreview',
+      _chineseFontPath.isEmpty
+          ? '${root.path}/apps/perant/assets/fonts/LXGWWenKai-Regular.ttf'
+          : _chineseFontPath,
+    );
+    final sdk =
+        Platform.environment['PERANT_FLUTTER_SDK'] ??
+        Platform.environment['FLUTTER_ROOT'] ??
+        '${root.path}/.tooling/flutter';
     await _loadFont(
       'MaterialIcons',
-      '${root.path}/.tooling/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+      '$sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
     );
   });
 
   for (final capture in [
     (name: 'offline-widget-mobile-chat', size: const Size(390, 844)),
+    (name: 'offline-widget-compact-chat', size: const Size(360, 640)),
     (name: 'offline-widget-wide-single-column', size: const Size(1440, 960)),
+    (name: 'offline-widget-computer', size: const Size(390, 844)),
+    (name: 'offline-widget-computer-unavailable', size: const Size(390, 844)),
   ]) {
     testWidgets('offline render ${capture.name}', (tester) async {
       tester.view.physicalSize = capture.size;
@@ -49,8 +58,11 @@ void main() {
               'schemaVersion': 1,
               'platform': 'offline-widget-render',
               'systemVersion': 'Not a device screenshot',
-              'nativeBridgeAvailable': false,
-              'linux': {'available': false, 'reason': 'Not integrated'},
+              'nativeBridgeAvailable': true,
+              'linux': {
+                'available': !capture.name.endsWith('-unavailable'),
+                'reason': '此设备需要原生 ARM64 才能运行本地 Linux。',
+              },
               'localInference': {
                 'available': false,
                 'reason': 'Not integrated',
@@ -98,6 +110,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('嗨，我是小蚁。'), findsOneWidget);
       expect(tester.takeException(), isNull);
+
+      if (capture.name.contains('-computer')) {
+        await tester.tap(find.byKey(const ValueKey('nav-1')));
+        await tester.pumpAndSettle();
+        expect(find.text('我们的工作区'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
 
       // Asset codecs complete outside the widget test's fake clock. Wait for
       // the actual providers already mounted by the production avatar before

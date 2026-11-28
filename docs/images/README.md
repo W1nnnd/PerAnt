@@ -1,6 +1,18 @@
 # README 截图来源
 
-## 0.9 当前界面
+## 0.0.27 对话与电脑
+
+前两张取自普通 Android x86_64 APK，在 API 37 模拟器以 390 × 844 逻辑尺寸、默认字体运行，原始截图为 1170 × 2532。该设备可用浏览器与工作文件。第三张由 Flutter 直接渲染同一电脑页，使用支持 Linux 的能力样例和中文字体，尺寸为 390 × 844。
+
+| 图片 | SHA-256 |
+| --- | --- |
+| [Android 对话首页](home-android-v027.png) | `92d53150ca620c533c172bd94763c15c9ebad90ff3274b1b4c6d0c07501b5da2` |
+| [Android 电脑工作区](computer-android-v027.png) | `079090bc791fd3238f2d72b5a26cf704dd2deffed5afaa2742366f058ff0f528` |
+| [Linux 可用时的电脑页组件渲染](computer-widget-v027.png) | `59b6e748af4abd5017e2cab57c576bc19719ddd731061cb52617e464040de29a` |
+
+同机升级前后的测量及小屏验收见[开发状态](../DEVELOPMENT_STATUS.md)。
+
+## 历史 0.9 Android 截图
 
 图片直接来自实际 Android APK，未裁剪、重绘或使用 AI 补画。角色与图标的生成来源见[迁移说明](../UI_CONCEPT06_IMPLEMENTATION.md)。
 APK SHA-256：`df28a19867704134053f4d79dd78e10d8d05f18fd25227d2952489b33e06a167`。逻辑尺寸为 390 × 844，原始像素为 1170 × 2532。

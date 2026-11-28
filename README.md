@@ -4,7 +4,7 @@
 
 PerAnt 是一个以对话为入口的手机个人智能体工作台。目标是让用户与模型在同一台本地“电脑”中协作：查看资料、运行 Linux 工具、编辑文件，再把结果带回对话。
 
-当前源码版本为 **0.0.26+2035**。在 Writer 里改好内容后，可以点「交回小蚁」。操作记录会提示越界点击的有效像素范围，以及重复按键的修正方法。实测中模型有时能认出交接代号，却停在保存对话框；重要文档请核对磁盘中的结果。[Writer 交回实测](docs/DEVELOPMENT_STATUS.md#writer-交回实测)
+当前源码版本为 **0.0.27+2036**。首页把小蚁与问候放在一起，开场建议可直接点选，输入框会在键盘上方保留草稿。电脑页按设备能力展示桌面、浏览器与工作文件。[界面预览](#界面预览)
 
 在「电脑 → 浏览器」打开网址时，如果断网或网站证书验证失败，页面会显示原因。点「重试」可重新加载原网址。支持工作文件的 Android 设备即使无法运行 Linux，也能从「电脑」打开浏览器和工作文件，并查看 Linux 不可用的原因。
 
@@ -30,20 +30,14 @@ APK SHA256：`aa5e7a9f79c4f00abe5ba78d7a319b60e1a364657c8c566ab47a56ee310e916b`�
 
 ## 界面预览
 
-旧编号 0.9 将暖白与鼠尾草绿、圆框小蚁头像和「对话 / 电脑 / 文件」三项导航接入正式 Flutter 应用。昵称、界面语气和震动偏好保存在本机；授权、任务和文件操作继续连接真实控制器。迁移范围见 [Concept 06 实现说明](docs/UI_CONCEPT06_IMPLEMENTATION.md)，图标源图与提示词见 [图标说明](apps/perant/assets/branding/README.md)。
-
-以下为 **旧编号 0.9.0 Android APK** 在模拟器中的真实截图，使用原始图片，未重绘界面；0.0.1 只在输入框旁多了一个电脑按钮。点击可查看原图，版本与来源见[截图说明](docs/images/README.md)。
+以下是 0.0.27 在 Android 模拟器上的实际画面。第三张展示 Linux 可用时的电脑页，使用同一套 Flutter 界面和固定的设备能力数据渲染。[截图来源与历史版本](docs/images/README.md)
 
 <table>
+  <tr><th>对话首页</th><th>电脑工作区 · Android x86_64</th><th>电脑工作区 · Linux 可用时</th></tr>
   <tr>
-    <th>对话优先</th>
-    <th>我们的工作区</th>
-    <th>我的文件</th>
-  </tr>
-  <tr>
-    <td><a href="docs/images/home-android-v09.png"><img src="docs/images/home-android-v09.png" alt="PerAnt Android 对话首页与小蚁" width="240"></a></td>
-    <td><a href="docs/images/computer-android-v09.png"><img src="docs/images/computer-android-v09.png" alt="PerAnt 本地电脑状态与显式查看入口" width="240"></a></td>
-    <td><a href="docs/images/files-android-v09.png"><img src="docs/images/files-android-v09.png" alt="PerAnt 本机资料与电脑工作区入口" width="240"></a></td>
+    <td><a href="docs/images/home-android-v027.png"><img src="docs/images/home-android-v027.png" alt="小蚁问候、开场建议与输入框" width="220"></a></td>
+    <td><a href="docs/images/computer-android-v027.png"><img src="docs/images/computer-android-v027.png" alt="浏览器和工作文件位于 Linux 设备说明上方" width="220"></a></td>
+    <td><a href="docs/images/computer-widget-v027.png"><img src="docs/images/computer-widget-v027.png" alt="Linux 桌面状态、查看入口与工作工具的组件渲染" width="220"></a></td>
   </tr>
 </table>
 
@@ -89,6 +83,7 @@ APK SHA256：`aa5e7a9f79c4f00abe5ba78d7a319b60e1a364657c8c566ab47a56ee310e916b`�
 
 按下面的优先级推进，详细范围以[任务规划书](TASK_PLAN.md)为准：
 
+- **界面体验。** 对话首页和电脑页已完成本轮调整，接下来改善文件搜索、导入和空列表在小屏上的使用体验。
 - **发行维护：** 保持 APK、Linux 对应源码、构建配方、静态依赖与校验清单同步；旧编号 0.9 已完成对应源码收集、核对与分卷打包流程，0.0.1 沿用同一套运行资源并重新绑定；后续运行资源变化须重新审阅。
 - **运行基础：** 定位 3 GB 模拟器冷安装超时，测量首启时间、桌面内存与按需显示的释放效果，建立实体低配手机基线。
 
@@ -123,7 +118,7 @@ tool/build-apk
 
 ```sh
 adb devices
-adb install -r artifacts/apk/PerAnt-0.0.26-debug-arm64.apk
+adb install -r artifacts/apk/PerAnt-0.0.27-debug-arm64.apk
 ```
 
 开发调试先执行 `tool/flutterw devices`，再在 `apps/perant` 中运行 `../../tool/flutterw run -d <设备ID>`。移动端以原生 APK 和设备/模拟器验证，不以网页预览替代。

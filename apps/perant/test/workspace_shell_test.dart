@@ -224,7 +224,7 @@ void main() {
       await tester.tap(find.byTooltip('电脑'));
       await tester.pumpAndSettle();
       expect(find.text('我们的工作区'), findsOneWidget);
-      expect(find.text('点击查看 Linux 桌面'), findsOneWidget);
+      expect(find.text('查看电脑'), findsOneWidget);
       expect(
         runtimeCalls.where((method) => method.contains('Desktop')),
         isEmpty,
@@ -242,6 +242,39 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets(
+    'compact welcome exposes starters and only offers refresh for chat',
+    (tester) async {
+      await launch(tester, const Size(360, 640));
+      tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+      addTearDown(tester.view.resetPadding);
+      await tester.pumpAndSettle();
+      final refresh = find.byTooltip('换一组开场');
+      final last = find.text('先轻松一下');
+      expect(last.hitTestable(), findsOneWidget);
+      final tile = find.ancestor(of: last, matching: find.byType(ListTile));
+      final viewport = find.ancestor(
+        of: last,
+        matching: find.byType(SingleChildScrollView),
+      );
+      expect(
+        tester.getBottomLeft(tile).dy,
+        lessThanOrEqualTo(tester.getBottomLeft(viewport).dy),
+      );
+      await tester.tap(refresh);
+      await tester.pumpAndSettle();
+      expect(find.text('换个角度想想').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('一起做事'));
+      await tester.pumpAndSettle();
+      expect(refresh, findsNothing);
+      expect(find.text('保存一页网页').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('聊一会儿'));
+      await tester.pumpAndSettle();
+      expect(find.text('换个角度想想'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('phone composer stays above the keyboard without navigation', (
     tester,

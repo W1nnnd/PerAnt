@@ -32,6 +32,7 @@ import 'local_text_task_dialog.dart';
 import 'provider_settings.dart';
 import 'terminal_screen.dart';
 import 'theme.dart';
+import 'workspace_actions.dart';
 
 class WorkspaceShell extends StatefulWidget {
   const WorkspaceShell({super.key, required this.controller});
@@ -1346,21 +1347,8 @@ class _WorkspaceShellState extends State<WorkspaceShell>
     ]),
     builder: (context, _) {
       final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-      final availableHeight =
-          MediaQuery.sizeOf(context).height -
-          MediaQuery.viewInsetsOf(context).bottom -
-          MediaQuery.paddingOf(context).vertical;
-      final home =
+      final showWelcome =
           _section == 0 && controller.messages.isEmpty && !keyboardOpen;
-      final disc = home
-          ? ((MediaQuery.sizeOf(context).height -
-                        MediaQuery.paddingOf(context).vertical -
-                        600) /
-                    1.3)
-                .clamp(84.0, 200.0)
-          : _section == 0 && !keyboardOpen
-          ? 76.0
-          : 52.0;
       final content = switch (_section) {
         0 => _conversation(keyboardOpen: keyboardOpen),
         1 => ComputerWorkspacePage(
@@ -1420,10 +1408,7 @@ class _WorkspaceShellState extends State<WorkspaceShell>
                 constraints: const BoxConstraints(maxWidth: 480),
                 child: Column(
                   children: [
-                    _assistantHeader(
-                      disc,
-                      compact: keyboardOpen && availableHeight < 260,
-                    ),
+                    _assistantHeader(showAvatar: !showWelcome && !keyboardOpen),
                     Expanded(child: content),
                     if (_section != 0 && !keyboardOpen && controller.isSending)
                       _taskDock(),
@@ -1438,154 +1423,57 @@ class _WorkspaceShellState extends State<WorkspaceShell>
     },
   );
 
-  Widget _assistantHeader(double disc, {bool compact = false}) {
-    if (compact)
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: SizedBox(
-          height: 48,
-          child: Row(
-            children: [
-              IconButton(
-                tooltip: '菜单',
-                onPressed: _openMenu,
-                icon: const Icon(Icons.menu_rounded, size: 20),
+  Widget _companion(double diameter) => CompanionAvatar(
+    diameter: diameter,
+    mood: _mood,
+    animate: _foreground,
+    onTap: _poke,
+    label:
+        '${controller.state.companionName}，${_status.isEmpty ? '等你开始' : _status}',
+  );
+
+  Widget _assistantHeader({required bool showAvatar}) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    child: Row(
+      children: [
+        IconButton(
+          tooltip: '菜单',
+          onPressed: _openMenu,
+          icon: const Icon(Icons.menu_rounded, size: 21),
+        ),
+        if (showAvatar) _companion(32),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: _showPersona,
+              style: TextButton.styleFrom(
+                foregroundColor: PerantColors.accentDark,
               ),
-              Expanded(
-                child: Text(
-                  controller.state.companionName,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      '${controller.state.companionName}${_status.isEmpty ? '' : ' · $_status'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 3),
+                  const Icon(Icons.expand_more_rounded, size: 16),
+                ],
               ),
-              TextButton.icon(
-                onPressed: _mutationBusy ? null : _startConversation,
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('新对话'),
-              ),
-            ],
+            ),
           ),
         ),
-      );
-    return SizedBox(
-      width: double.infinity,
-      height: disc * 1.314 + 40,
-      child: Stack(
-        alignment: Alignment.topCenter,
-        children: [
-          Positioned(
-            left: 12,
-            top: 10,
-            child: _topButton(
-              icon: Icons.menu_rounded,
-              label: '菜单',
-              onPressed: _openMenu,
-            ),
-          ),
-          Positioned(
-            right: 12,
-            top: 10,
-            child: OutlinedButton.icon(
-              onPressed: _mutationBusy ? null : _startConversation,
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('新对话', style: TextStyle(fontSize: 13)),
-              style: OutlinedButton.styleFrom(
-                backgroundColor: PerantColors.surface,
-                minimumSize: const Size(88, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                shape: const StadiumBorder(),
-              ),
-            ),
-          ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CompanionAvatar(
-                diameter: disc,
-                mood: _mood,
-                animate: _foreground,
-                onTap: _poke,
-                label:
-                    '${controller.state.companionName}，${_status.isEmpty ? '等你开始' : _status}',
-              ),
-              Transform.translate(
-                offset: const Offset(0, -8),
-                child: SizedBox(
-                  height: 40,
-                  child: TextButton(
-                    onPressed: _showPersona,
-                    style: TextButton.styleFrom(
-                      backgroundColor: PerantColors.surface,
-                      foregroundColor: PerantColors.ink,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      shape: const StadiumBorder(),
-                      elevation: 1,
-                      shadowColor: const Color(0x22455C3E),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: _mood == CompanionMood.waiting
-                                ? const Color(0xFFCE943B)
-                                : PerantColors.success,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            '${controller.state.companionName}${_status.isEmpty ? '' : ' · $_status'}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                        ),
-                        if (_status.isEmpty) ...[
-                          const SizedBox(width: 4),
-                          const Icon(Icons.keyboard_arrow_down, size: 14),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _topButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onPressed,
-  }) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: PerantColors.surface,
-      shape: BoxShape.circle,
-      border: Border.all(color: PerantColors.line),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x12455C3E),
-          blurRadius: 16,
-          offset: Offset(0, 5),
+        TextButton.icon(
+          onPressed: _mutationBusy ? null : _startConversation,
+          icon: const Icon(Icons.add_rounded, size: 18),
+          label: const Text('新对话'),
+          style: TextButton.styleFrom(backgroundColor: PerantColors.soft),
         ),
       ],
-    ),
-    child: IconButton(
-      tooltip: label,
-      onPressed: onPressed,
-      icon: Icon(icon, size: 20),
     ),
   );
 
@@ -1669,7 +1557,7 @@ class _WorkspaceShellState extends State<WorkspaceShell>
             children: [
               Positioned.fill(
                 child: controller.messages.isEmpty
-                    ? _emptyConversation()
+                    ? _emptyConversation(keyboardOpen: keyboardOpen)
                     : _messageList(),
               ),
               if (_quickOpen && box.maxHeight >= 96)
@@ -1701,173 +1589,194 @@ class _WorkspaceShellState extends State<WorkspaceShell>
     _ => '陪你想，一起做。',
   };
 
-  Widget _emptyConversation() => LayoutBuilder(
+  Widget _emptyConversation({required bool keyboardOpen}) => LayoutBuilder(
     builder: (context, box) => SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minHeight: (box.maxHeight - 4).clamp(0, double.infinity),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              _resting ? '好，坐一会儿。' : '嗨，我是${controller.state.companionName}。',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 24,
-                height: 1.35,
-                fontWeight: FontWeight.w600,
+      padding: const EdgeInsets.fromLTRB(18, 6, 18, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!keyboardOpen) ...[
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [PerantColors.soft, PerantColors.tintStrong],
+                ),
+                borderRadius: BorderRadius.circular(24),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              _pokeText ?? (_resting ? '准备好了，随时一起继续。' : _homeSubtitle),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, color: PerantColors.muted),
-            ),
-            SizedBox(height: box.maxHeight < 380 ? 16 : 20),
-            if (!_resting) ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        color: PerantColors.soft,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Row(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 8,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          for (var i = 0; i < 2; i++)
-                            Expanded(
-                              child: InkWell(
-                                onTap: () => setState(() => _doing = i == 1),
-                                borderRadius: BorderRadius.circular(13),
-                                child: Container(
-                                  height: 40,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: _doing == (i == 1)
-                                        ? PerantColors.surface
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(13),
-                                  ),
-                                  child: Text(
-                                    i == 0 ? '聊一会儿' : '一起做事',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: _doing == (i == 1)
-                                          ? FontWeight.w600
-                                          : FontWeight.w400,
-                                      color: _doing == (i == 1)
-                                          ? PerantColors.ink
-                                          : PerantColors.muted,
-                                    ),
-                                  ),
-                                ),
-                              ),
+                          Text(
+                            _resting
+                                ? '好，坐一会儿。'
+                                : '嗨，我是${controller.state.companionName}。',
+                            style: const TextStyle(
+                              fontSize: 24,
+                              height: 1.3,
+                              fontWeight: FontWeight.w700,
+                              color: PerantColors.accentDark,
                             ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _pokeText ??
+                                (_resting ? '准备好了，随时一起继续。' : _homeSubtitle),
+                            style: const TextStyle(
+                              fontSize: 15,
+                              height: 1.5,
+                              color: PerantColors.accent,
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: PerantColors.soft,
-                      borderRadius: BorderRadius.circular(14),
+                    const SizedBox(width: 8),
+                    _companion(
+                      box.maxHeight < 480
+                          ? 64
+                          : (box.maxWidth * .28).clamp(76.0, 120.0),
                     ),
-                    child: IconButton(
-                      onPressed: () =>
-                          setState(() => _starterSet = 1 - _starterSet),
-                      tooltip: '换一组开场',
-                      icon: const Icon(Icons.refresh_rounded, size: 20),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              if (_doing) ...[
-                _starter(
-                  Icons.description_outlined,
-                  '整理一段文字',
-                  '保留原文，整理为 Markdown',
-                  _runLocalTextTask,
+                  ],
                 ),
-                _starter(Icons.language, '保存一页网页', '浏览、阅读，把正文收好', _showBrowser),
-                _starter(
-                  Icons.terminal_rounded,
-                  '一起写个小脚本',
-                  '在电脑中创建并运行 Python',
-                  () => _startPrompt(
-                    '请在电脑的 /workspace 中创建 hello.py，输出一条问候，再运行并检查结果。',
-                    container: true,
-                  ),
-                ),
-              ] else if (_starterSet == 0) ...[
-                _starter(
-                  Icons.layers_outlined,
-                  '脑子有点乱',
-                  '陪我把想法捋一捋',
-                  () => _startPrompt('我脑子有点乱，陪我把眼前的想法和事情捋一捋。'),
-                ),
-                _starter(
-                  Icons.auto_awesome_outlined,
-                  '来一点小灵感',
-                  '给今天一个有趣的开场',
-                  () => _startPrompt('给我一个十分钟就能试试的小灵感。'),
-                ),
-                _starter(
-                  Icons.chat_bubble_outline,
-                  '先轻松一下',
-                  '来个不费脑的小互动',
-                  () => _startPrompt('我们来玩一个三词故事吧，请先给我三个词。'),
-                ),
-              ] else ...[
-                _starter(
-                  Icons.lightbulb_outline,
-                  '换个角度想想',
-                  '一起寻找另一种可能',
-                  () => _startPrompt('我想换个角度思考一件事，请先问我一个简单的问题。'),
-                ),
-                _starter(
-                  Icons.checklist_rounded,
-                  '安排一件小事',
-                  '把想做的事拆成几步',
-                  () => _startPrompt('陪我安排一件今天能完成的小事，请先问问我的目标。'),
-                ),
-                _starter(
-                  Icons.edit_outlined,
-                  '写一句今天',
-                  '给此刻留一小段文字',
-                  () => _startPrompt('陪我给今天写一句话，请用一个问题帮我开始。'),
-                ),
-              ],
-            ],
-            const SizedBox(height: 5),
-            TextButton.icon(
-              onPressed: controller.isSending
-                  ? null
-                  : () {
-                      unawaited(_haptic());
-                      setState(() {
-                        _resting = !_resting;
-                        _pokeText = null;
-                      });
-                    },
-              icon: Icon(
-                _resting ? Icons.wb_sunny_outlined : Icons.coffee_outlined,
-                size: 16,
-              ),
-              label: Text(
-                _resting ? '准备开工' : '坐一会儿',
-                style: const TextStyle(fontSize: 12, color: PerantColors.muted),
               ),
             ),
+            const SizedBox(height: 20),
           ],
-        ),
+          if (!_resting) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(value: false, label: Text('聊一会儿')),
+                        ButtonSegment(value: true, label: Text('一起做事')),
+                      ],
+                      selected: {_doing},
+                      showSelectedIcon: false,
+                      onSelectionChanged: (values) =>
+                          setState(() => _doing = values.single),
+                      style: SegmentedButton.styleFrom(
+                        selectedBackgroundColor: PerantColors.accentDark,
+                        selectedForegroundColor: Colors.white,
+                        foregroundColor: PerantColors.muted,
+                        backgroundColor: PerantColors.surface,
+                        side: const BorderSide(color: PerantColors.line),
+                        minimumSize: const Size(0, 46),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                      ),
+                    ),
+                  ),
+                ),
+                if (!_doing)
+                  IconButton(
+                    onPressed: () =>
+                        setState(() => _starterSet = 1 - _starterSet),
+                    tooltip: '换一组开场',
+                    icon: const Icon(Icons.refresh_rounded, size: 20),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            WorkspaceActionList(
+              children: [
+                if (_doing) ...[
+                  _starter(
+                    Icons.description_outlined,
+                    '整理一段文字',
+                    '保留原文，整理为 Markdown',
+                    _runLocalTextTask,
+                  ),
+                  _starter(
+                    Icons.language,
+                    '保存一页网页',
+                    '浏览、阅读，把正文收好',
+                    _showBrowser,
+                    tint: PerantColors.peach,
+                  ),
+                  _starter(
+                    Icons.terminal_rounded,
+                    '一起写个小脚本',
+                    '在电脑中创建并运行 Python',
+                    () => _startPrompt(
+                      '请在电脑的 /workspace 中创建 hello.py，输出一条问候，再运行并检查结果。',
+                      container: true,
+                    ),
+                  ),
+                ] else if (_starterSet == 0) ...[
+                  _starter(
+                    Icons.layers_outlined,
+                    '脑子有点乱',
+                    '陪我把想法捋一捋',
+                    () => _startPrompt('我脑子有点乱，陪我把眼前的想法和事情捋一捋。'),
+                  ),
+                  _starter(
+                    Icons.auto_awesome_outlined,
+                    '来一点小灵感',
+                    '给今天一个有趣的开场',
+                    () => _startPrompt('给我一个十分钟就能试试的小灵感。'),
+                    tint: PerantColors.peach,
+                  ),
+                  _starter(
+                    Icons.chat_bubble_outline,
+                    '先轻松一下',
+                    '来个不费脑的小互动',
+                    () => _startPrompt('我们来玩一个三词故事吧，请先给我三个词。'),
+                  ),
+                ] else ...[
+                  _starter(
+                    Icons.lightbulb_outline,
+                    '换个角度想想',
+                    '一起寻找另一种可能',
+                    () => _startPrompt('我想换个角度思考一件事，请先问我一个简单的问题。'),
+                  ),
+                  _starter(
+                    Icons.checklist_rounded,
+                    '安排一件小事',
+                    '把想做的事拆成几步',
+                    () => _startPrompt('陪我安排一件今天能完成的小事，请先问问我的目标。'),
+                    tint: PerantColors.peach,
+                  ),
+                  _starter(
+                    Icons.edit_outlined,
+                    '写一句今天',
+                    '给此刻留一小段文字',
+                    () => _startPrompt('陪我给今天写一句话，请用一个问题帮我开始。'),
+                  ),
+                ],
+              ],
+            ),
+          ],
+          const SizedBox(height: 4),
+          TextButton.icon(
+            onPressed: controller.isSending
+                ? null
+                : () {
+                    unawaited(_haptic());
+                    setState(() {
+                      _resting = !_resting;
+                      _pokeText = null;
+                    });
+                  },
+            icon: Icon(
+              _resting ? Icons.wb_sunny_outlined : Icons.coffee_outlined,
+              size: 16,
+            ),
+            label: Text(
+              _resting ? '准备开工' : '坐一会儿',
+              style: const TextStyle(fontSize: 12, color: PerantColors.muted),
+            ),
+          ),
+        ],
       ),
     ),
   );
@@ -1876,60 +1785,14 @@ class _WorkspaceShellState extends State<WorkspaceShell>
     IconData icon,
     String title,
     String subtitle,
-    VoidCallback onTap,
-  ) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Material(
-      color: PerantColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: PerantColors.line),
-      ),
-      child: InkWell(
-        onTap: _mutationBusy ? null : onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: PerantColors.soft,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: PerantColors.accentDark, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        height: 1.4,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        height: 1.5,
-                        color: PerantColors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
+    VoidCallback onTap, {
+    Color tint = PerantColors.soft,
+  }) => WorkspaceAction(
+    icon: icon,
+    title: title,
+    detail: subtitle,
+    onTap: _mutationBusy ? null : onTap,
+    tint: tint,
   );
 
   Future<void> _startPrompt(String prompt, {bool container = false}) async {
@@ -2088,7 +1951,11 @@ class _WorkspaceShellState extends State<WorkspaceShell>
           decoration: BoxDecoration(
             color: PerantColors.surface,
             borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: PerantColors.line),
+            border: Border.all(
+              color: _composerFocus.hasFocus
+                  ? PerantColors.accent
+                  : PerantColors.line,
+            ),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x0D24301B),
@@ -2122,7 +1989,7 @@ class _WorkspaceShellState extends State<WorkspaceShell>
                   }) => null,
                   enabled: !_mutationBusy,
                   decoration: const InputDecoration(
-                    hintText: '聊聊今天，或交给我一件事',
+                    hintText: '说点什么…',
                     hintMaxLines: 1,
                     hintStyle: TextStyle(
                       fontSize: 14,

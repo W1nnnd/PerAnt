@@ -94,8 +94,8 @@ void main() {
       for (var visit = 0; visit < 2; visit++) {
         await showPage(tester, controller);
         await tester.pump(const Duration(seconds: 30));
-        expect(find.text('等待打开本地电脑'), findsOneWidget);
-        expect(find.text('点击查看 Linux 桌面'), findsOneWidget);
+        expect(find.text('尚未启动'), findsOneWidget);
+        expect(find.text('查看电脑'), findsOneWidget);
         expect(controller.desktop.running, isFalse);
         expect(controller.desktop.viewerConnected, isFalse);
         expect(controller.desktop.frame, isNull);
@@ -224,8 +224,12 @@ void main() {
       );
       expect(find.text(unavailable.reason), findsOneWidget);
       expect(find.text('重新检查设备能力'), findsNothing);
-      expect(find.text('点击查看 Linux 桌面'), findsNothing);
+      expect(find.text('查看电脑'), findsNothing);
       expect(find.text('终端'), findsNothing);
+      expect(
+        tester.getBottomLeft(find.text('工作文件')).dy,
+        lessThan(tester.getTopLeft(find.text(unavailable.reason)).dy),
+      );
       for (final name in ['浏览器', '工作文件']) {
         final entry = find.text(name);
         await tester.ensureVisible(entry);
