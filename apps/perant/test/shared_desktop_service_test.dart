@@ -351,6 +351,61 @@ void main() {
     expect(service.running, isTrue);
   });
 
+  test('out-of-bounds desktop input gives the current pixel range and permits a corrected click', () async {
+    service.takeModelControl();
+    final frame = await service.observe();
+    await expectLater(
+      service.perform(observationId: frame.id, action: 'click', x: 515, y: 777),
+      throwsA(
+        isA<StateError>().having(
+          (error) => error.message,
+          'pixel ranges',
+          contains('x 范围为 0–639，y 范围为 0–479'),
+        ),
+      ),
+    );
+    expect(server.input, isEmpty);
+    await service.perform(
+      observationId: frame.id,
+      action: 'click',
+      x: 639,
+      y: 479,
+    );
+    await server.waitFor(() => server.input.length == 2);
+  });
+
+  test('a repeated modifier is rejected before input and a corrected save chord is sent', () async {
+    service.takeModelControl();
+    final frame = await service.observe();
+    Future<void> press(String key) => service.perform(
+      observationId: frame.id,
+      action: 'key',
+      key: key,
+      modifiers: ['Ctrl'],
+    );
+    for (final modifier in ['Ctrl', 'ctrl']) {
+      await expectLater(
+        press(modifier),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'save shortcut',
+            contains('key="s"'),
+          ),
+        ),
+      );
+    }
+    expect(server.input, isEmpty);
+    await press('s');
+    await server.waitFor(() => server.input.length == 4);
+    expect(server.input, [
+      _key(0xffe3, true),
+      _key(115, true),
+      _key(115, false),
+      _key(0xffe3, false),
+    ]);
+  });
+
   test(
     'release and regrant reject old observations before opening an input peer',
     () async {

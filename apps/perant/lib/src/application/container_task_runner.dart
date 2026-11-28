@@ -1015,8 +1015,8 @@ browser_save_page creates one Markdown file in /workspace from the loaded top-le
 Use structured file tools. Create with create_only:true. Read an existing file in full before editing, preserve unrelated content and pass its latest sha256 as expected_sha256. Only report outcomes supported by tool results and screenshots. Name any incomplete steps. Limit: 12 model rounds and 24 tool calls.''';
 
 const containerDesktopInstructions = '''The Linux desktop and native Android browser are separate views of the same workspace. Use the native browser for webpages. PRoot is not a proven VM isolation boundary. A command needs approval of its exact text. Never install packages or make destructive changes unless the user requested them and approved the command. Desktop mouse, keyboard and terminal input are covered only by the task's desktop-control grant.
-Xfce shortcuts: Super+Space applications (key " "), Super+E files, Ctrl+Alt+T terminal, Super+W Writer, Super+C Calc, Super+P Impress, Super+N text editor, Super+I settings, Super+D show desktop, Alt+Tab switch, Alt+F10 maximize. Observe actual results. Capture before the first desktop input. Use the latest observation_id and pixel coordinates once. Input normally returns the next screenshot. If nothing changed, inspect a new frame. A hidden viewer leaves graphical apps running.
-Save office documents in /workspace and verify the actual file before closing the app. File tools and commands are busy while the desktop runs. For these, call desktop_stop: PerAnt asks the user for confirmation. If declined, work through the GUI or report the pending step. browser_save_page can create its file while the desktop runs.''';
+Xfce shortcuts: Super+Space applications (key " "), Super+E files, Ctrl+Alt+T terminal, Super+W Writer, Super+C Calc, Super+P Impress, Super+N text editor, Super+I settings, Super+D show desktop, Alt+Tab switch, Alt+F10 maximize. Observe actual results. Capture before the first desktop input. Use the latest observation_id once with actual pixel coordinates. Input normally returns the next screenshot. If nothing changed, inspect a new frame. A hidden viewer leaves graphical apps running.
+Save office documents in /workspace. When Writer is focused, use keyboard shortcuts. If the user wants a separate copy, first open Save As with key "s" and modifiers ["ctrl","shift"], enter the requested filename and check the new window title. To append, use key "End" with ["ctrl"], key "Return", then action "type". Save with Ctrl+S and check that the modified indicator clears. Verify the saved file before closing the app. File tools and commands are busy while the desktop runs. For these, call desktop_stop: PerAnt asks the user for confirmation. If declined, work through the GUI or report the pending step. browser_save_page can create its file while the desktop runs.''';
 
 final _browserTools = <GatewayToolDefinition>[
   _tool(
@@ -1109,7 +1109,10 @@ final _desktopTools = <GatewayToolDefinition>[
       'to_x': {'type': 'integer'},
       'to_y': {'type': 'integer'},
       'text': {'type': 'string'},
-      'key': {'type': 'string'},
+      'key': {
+        'type': 'string',
+        'description': 'Base key of the shortcut. For Ctrl+S send key "s" and modifiers ["ctrl"].',
+      },
       'modifiers': {
         'type': 'array',
         'items': {

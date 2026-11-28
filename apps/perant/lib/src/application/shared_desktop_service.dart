@@ -353,19 +353,22 @@ final class SharedDesktopService extends ChangeNotifier {
           py < 0 ||
           px >= _observedWidth ||
           py >= _observedHeight)
-        throw ArgumentError('坐标须位于刚取得的桌面截图内。');
+        throw StateError(
+          '坐标超出当前桌面截图。请按实际像素取点，x 范围为 0–${_observedWidth - 1}，y 范围为 0–${_observedHeight - 1}。',
+        );
     }
 
     if (action == 'type') {
       _checkText(text);
     } else if (action == 'key') {
+      final chord = [key ?? '', ...modifiers];
+      if (chord.map((name) => name.toLowerCase()).toSet().length < chord.length)
+        throw StateError('组合键不能重复按键。例如 Ctrl+S 使用 key="s"、modifiers=["ctrl"]。');
       desktopKeysym(key ?? '');
       for (final modifier in modifiers) {
         if (!{'Ctrl', 'Alt', 'Shift', 'Super'}.contains(modifier))
           throw ArgumentError('不支持的修饰键。');
       }
-      if (modifiers.length > 4 || modifiers.toSet().length != modifiers.length)
-        throw ArgumentError('修饰键无效。');
     } else {
       point(x, y);
       if (action == 'drag') point(toX, toY);
