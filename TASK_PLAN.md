@@ -133,7 +133,7 @@ Android 现有集成对 loader 配对及部分 ROM 的系统调用兼容有专�
 
 浏览器使用独立原生 `ComputerBrowserService` / Android WebView，与电脑应用面板和聊天“更多”共享同一页面。模型开放 `browser_open`、`browser_capture`、`browser_action`，最新 observation ID 与 native revision 绑定动作；PNG 通过 Chat Completions / Responses 实际视觉消息发送，上限 2 MiB。`browser_open` 只回执导航请求，页面是否加载须由新 `browser_capture` 的 `loading`、`error`、`page_loaded` 和实际 PNG 判断；`page_loaded` 只是观察时加载已结束且无已知错误，不证明任务内容正确。取消、接管和异步返回后重新核验控制权；不开放模型 JS 或模型关闭浏览器工具。网页下载、上传、相机/麦克风、定位及权限授予流程尚未开放，静态 HTML 预览仍保持禁脚本、禁网络的独立入口。
 
-用户可以在初始化 Linux 前手动浏览和保存网页。模型协作在支持工作文件但无法运行 Linux 的设备上只启用浏览器与文件工具，支持 Linux 的设备仍会准备其运行环境。隐藏浏览器的观察与输入要求 Activity 在前台，临时挂载结束后释放 Bitmap 和查看器，保留当前页面。`onPause` 后的网络、计时器与内存占用仍需实测。登录、提交、上传、发送、付款或授予权限须有针对具体动作与目的地的明确授权。
+用户可以在初始化 Linux 前手动浏览和保存网页。模型协作在支持工作文件但无法运行 Linux 的设备上只启用浏览器与文件工具，支持 Linux 的设备仍会准备其运行环境。隐藏浏览器的观察与输入要求 Activity 在前台，临时挂载结束后释放 Bitmap 和查看器，保留当前页面。Android 模拟器中收起网页、切后台和关闭后的定时请求及分进程内存实测见 M1-D07。实体手机的网络与耗电仍待测量。登录、提交、上传、发送、付款或授予权限须有针对具体动作与目的地的明确授权。
 
 v6 办公使用官方 LibreOffice 25.8.7.3、zh_CN 与 GTK3；启动器直接调用 `soffice.bin`，显式 `URE_BOOTSTRAP`、`SAL_ENABLE_FILE_LOCKING=1`，私有配置位于 `/root/.perant-office`，文档保存到 `/workspace`。GUI 软件安装不等于宿主 DOCX/PDF 导出服务完成；Writer ODT/DOCX GUI 往返已通过，Calc/Impress 等能力仍另验，见[基础应用说明](docs/DESKTOP_APPLICATIONS.md)。
 
@@ -394,7 +394,8 @@ Writer 的 ODT / DOCX 真实 GUI 保存与重开 **2/2 通过**，模板保持�
   - [x] 0.0.21 在同一 Android x86_64 产品包上用视觉模型完成长页导航、延迟正文和连续三次中文表单，5 次均保存一份正确摘录。公网登录页与复杂站点另行验收。[设备实测](docs/DEVELOPMENT_STATUS.md)
   - [x] 0.0.24 在设备报告 Linux 不可用时收起桌面和终端入口。在原地升级的 x86_64 Android 上，从「电脑」分别打开网页和旧工作文件，核对升级前后的十二份摘录及历史记录。[升级实测](docs/DEVELOPMENT_STATUS.md)
   - [x] 在 API 37、3 GiB 模拟器完成两轮同页对照。收起后首分钟收到 57 次定时请求，延长到七分钟时随后六分钟为零。单独记录主进程与网页渲染进程的 PSS。[浏览器资源实测](docs/DEVELOPMENT_STATUS.md#浏览器收起后的内存与请求)
-  - [ ] 公网站点与 TLS 兼容性的自动化；在 4 GB 实体手机复测网页的内存、网络与耗电。
+  - [x] 0.0.25 在 Android API 37 的同一 WebView 自动读取 IANA 正文、拒绝过期证书，再读 RFC 2606。普通包另验证断网后的原址重试和带正文的 HTTP 404。[公网与断网验收](docs/DEVELOPMENT_STATUS.md#公网与断网验收)
+  - [ ] 在 4 GB 实体手机复测网页的内存、网络与耗电。
 - [ ] **M1-D08** 验证 Writer/Calc/Impress 实际启动、中文界面、GUI 编辑、保存、停止后核对真实文件与重开；记录格式限制与版本升级影响，不把快捷键发出或包安装成功作为应用可用证据。
   - [x] Writer：ODT、DOCX 经 GUI 另存，停止桌面后核对实际文件，重开追加保存（模拟器 2/2，0.7）。
   - [x] 0.0.13 在独立 ARM64 Alpine 图形会话完成 Writer、Calc 及 Impress 的原生格式编辑、保存、XML 核对和重开。

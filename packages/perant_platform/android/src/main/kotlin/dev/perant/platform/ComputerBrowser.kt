@@ -275,6 +275,7 @@ internal class ComputerBrowserRuntime(context: Context) : MethodChannel.MethodCa
         var title = ""
         var error = ""
         var errorUrl: String? = null
+        var failedWithoutDocument = false
         var committedUrl = "about:blank"
         var loading = false
         var visible = false
@@ -296,6 +297,7 @@ internal class ComputerBrowserRuntime(context: Context) : MethodChannel.MethodCa
             return mapOf(
             "id" to id, "url" to url, "title" to title, "loading" to loading,
             "error" to error,
+            "pageUnavailable" to (error.isNotEmpty() && failedWithoutDocument && errorUrl == url),
             "canGoBack" to view.canGoBack(), "canGoForward" to view.canGoForward(),
             "width" to viewportWidth, "height" to viewportHeight, "visible" to visible,
             "attached" to (view.parent === viewer && view.isAttachedToWindow),
@@ -457,12 +459,12 @@ internal class ComputerBrowserRuntime(context: Context) : MethodChannel.MethodCa
                 }
                 override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
                     handler?.cancel()
-                    loadFailed(current, "网页证书验证失败，已停止加载。", sourceUrl = error?.url)
+                    loadFailed(current, "网页证书验证失败，已停止加载。", sourceUrl = error?.url, withoutDocument = true)
                 }
                 override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
                     if (request?.isForMainFrame == true) loadFailed(current,
                         ComputerBrowserContract.loadError(error?.errorCode ?: ERROR_UNKNOWN),
-                        preserveExisting = true, sourceUrl = request.url.toString())
+                        preserveExisting = true, sourceUrl = request.url.toString(), withoutDocument = true)
                 }
                 override fun onReceivedHttpError(view: WebView?, request: WebResourceRequest?, response: WebResourceResponse?) {
                     if (request?.isForMainFrame == true) {
@@ -516,11 +518,13 @@ internal class ComputerBrowserRuntime(context: Context) : MethodChannel.MethodCa
             true
         }
     }
-    private fun loadFailed(current: Session, message: String, preserveExisting: Boolean = false, sourceUrl: String? = null) {
+    private fun loadFailed(current: Session, message: String, preserveExisting: Boolean = false, sourceUrl: String? = null,
+                           withoutDocument: Boolean = false) {
         if (current.closed) return
         val target = sourceUrl?.takeIf(::allowed) ?: if (preserveExisting) current.errorUrl ?: current.url else current.url
         if (!preserveExisting || !ComputerBrowserContract.preserveSpecificError(current.error, current.errorUrl, target)) {
             current.error = message; current.errorUrl = target
+            current.failedWithoutDocument = withoutDocument
         }
         current.loading = false; changed(current); idleDetach(current, 150)
     }

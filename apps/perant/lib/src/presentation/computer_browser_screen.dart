@@ -143,8 +143,12 @@ class _ComputerBrowserScreenState extends State<ComputerBrowserScreen>
       setState(() => _error = '请输入有效的 http 或 https 网址。');
       return;
     }
+    await _openUrl(value);
+  }
+
+  Future<void> _openUrl(String url) {
     _addressFocus.unfocus();
-    await _run(() => browser.navigate(value));
+    return _run(() => browser.navigate(url));
   }
 
   Future<void> _closeBrowser() async {
@@ -305,6 +309,7 @@ class _ComputerBrowserScreenState extends State<ComputerBrowserScreen>
     builder: (context, _) {
       final state = browser.state;
       final error = _saving ? _heldError : _displayedError;
+      final pageError = state?.pageUnavailable == true ? error : null;
       return Scaffold(
         appBar: AppBar(
           title: Text(
@@ -402,7 +407,7 @@ class _ComputerBrowserScreenState extends State<ComputerBrowserScreen>
                   label: const Text('查看保存结果'),
                 ),
               ),
-            if (error != null)
+            if (error != null && pageError == null)
               Padding(
                 padding: const EdgeInsets.all(8),
                 child: Text(
@@ -414,30 +419,51 @@ class _ComputerBrowserScreenState extends State<ComputerBrowserScreen>
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: state == null
-                        ? Center(
-                            child: TextButton(
-                              onPressed: _start,
-                              child: Text(browser.busy ? '正在打开浏览器' : '打开浏览器'),
-                            ),
-                          )
-                        : defaultTargetPlatform == TargetPlatform.android &&
-                              !kIsWeb
-                        ? Listener(
-                            onPointerDown: (_) => browser.noteUserInput(),
-                            child: AbsorbPointer(
-                              absorbing: !_manual,
-                              child: AndroidView(
-                                key: ValueKey('computer-browser-${state.id}'),
-                                viewType: 'dev.perant/computer-browser',
-                                creationParams: {'id': state.id},
-                                creationParamsCodec:
-                                    const StandardMessageCodec(),
+                    child: Offstage(
+                      offstage: pageError != null,
+                      child: state == null
+                          ? Center(
+                              child: TextButton(
+                                onPressed: _start,
+                                child: Text(browser.busy ? '正在打开浏览器' : '打开浏览器'),
                               ),
-                            ),
-                          )
-                        : const Center(child: Text('此构建尚未接入原生浏览器。')),
+                            )
+                          : defaultTargetPlatform == TargetPlatform.android &&
+                                !kIsWeb
+                          ? Listener(
+                              onPointerDown: (_) => browser.noteUserInput(),
+                              child: AbsorbPointer(
+                                absorbing: !_manual,
+                                child: AndroidView(
+                                  key: ValueKey('computer-browser-${state.id}'),
+                                  viewType: 'dev.perant/computer-browser',
+                                  creationParams: {'id': state.id},
+                                  creationParamsCodec:
+                                      const StandardMessageCodec(),
+                                ),
+                              ),
+                            )
+                          : const Center(child: Text('此构建尚未接入原生浏览器。')),
+                    ),
                   ),
+                  if (pageError != null)
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(pageError, textAlign: TextAlign.center),
+                            TextButton(
+                              onPressed: _manual
+                                  ? () => _openUrl(state!.url)
+                                  : null,
+                              child: const Text('重试'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   // Progress is drawn over the page so it never resizes it.
                   if (state?.loading == true || _saving)
                     const Positioned(

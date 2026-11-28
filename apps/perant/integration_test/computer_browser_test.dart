@@ -23,9 +23,8 @@ import 'package:perant_platform/perant_platform.dart';
 import 'fixtures/browser_form_page.dart';
 import 'fixtures/delayed_article.dart' as delayed;
 
-/// Real Android WebView, Activity/PlatformView lifecycle, PNG and input. Pages
-/// are served by this test on Android loopback; no model or external website is
-/// used. No mock MethodChannel, JavaScript-evaluation API or user files exist.
+/// Real Android WebView, Activity/PlatformView lifecycle, PNG and input.
+/// The default suite serves pages on Android loopback. Public HTTPS is opt-in.
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   if (const bool.fromEnvironment('PERANT_BROWSER_SAVE_CHECK')) {
@@ -35,6 +34,69 @@ void main() {
   final bridge = ComputerBrowserBridge(
     responseTimeout: const Duration(seconds: 45),
   );
+  if (const bool.fromEnvironment('PERANT_PUBLIC_HTTPS')) {
+    testWidgets('read public HTTPS pages after a certificate failure', (
+      tester,
+    ) async {
+      const id = 'public-https';
+      const first = 'https://www.iana.org/help/example-domains';
+      const expired = 'https://expired.badssl.com/';
+      const next = 'https://www.rfc-editor.org/rfc/rfc2606.html';
+      final report = {'checks': <Map<String, dynamic>>[]};
+      binding.reportData = report;
+      await bridge.open(id: id, url: first);
+      addTearDown(() => bridge.close(id));
+
+      Future<ComputerBrowserState> loaded(String url) => _waitState(
+        tester,
+        bridge,
+        id,
+        (state) => state.url == url && !state.loading,
+      );
+      Future<void> read(String url, String body) async {
+        final state = await loaded(url);
+        expect(state.error, isEmpty, reason: url);
+        expect(state.pageUnavailable, isFalse);
+        final page = await bridge.readPage(
+          id,
+          expectedRevision: state.revision,
+        );
+        expect(page.url, url);
+        expect(page.title, state.title);
+        expect(page.text, contains(body));
+        _record(report, 'read', {
+          'url': page.url,
+          'title': page.title,
+          'characters': page.text.length,
+          'provider': state.provider,
+        });
+      }
+
+      await read(first, 'example.org');
+      await bridge.navigate(id, expired);
+      final failed = await loaded(expired);
+      expect(failed.pageUnavailable, isTrue);
+      expect(failed.title, isEmpty);
+      expect(failed.error, anyOf(contains('证书'), contains('安全连接')));
+      await expectLater(
+        bridge.readPage(id),
+        throwsA(
+          isA<RuntimeBridgeException>().having(
+            (e) => e.code,
+            'code',
+            'page_not_ready',
+          ),
+        ),
+      );
+      _record(report, 'certificate-error', {
+        'url': expired,
+        'error': failed.error,
+      });
+      await bridge.navigate(id, next);
+      await read(next, 'The global Internet Domain Name System');
+    }, timeout: const Timeout(Duration(minutes: 3)));
+    return;
+  }
   final report = <String, dynamic>{
     'suite': 'android-native-computer-browser',
     'fixture': 'android-loopback-http',
@@ -802,6 +864,7 @@ void main() {
         (state) => !state.loading && state.error.contains('HTTP 404'),
       );
       expect(failed.url, pages.url('/missing'));
+      expect(failed.pageUnavailable, isFalse);
       final bodyErrorArtifact = await _save(
         'REAL_HTTP404_BODY',
         await _shot(bridge, id),

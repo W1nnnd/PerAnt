@@ -52,6 +52,15 @@ void main() {
         case 'state':
         case 'visible':
           return native;
+        case 'navigate':
+          native = {
+            ...native,
+            'url': args['url'],
+            'title': '重新打开的网页',
+            'error': '',
+            'pageUnavailable': false,
+          };
+          return native;
         case 'readPage':
           return {
             'id': native['id'],
@@ -99,6 +108,49 @@ void main() {
     messenger.setMockMethodCallHandler(browser, null);
     messenger.setMockMethodCallHandler(runtime, null);
   });
+  testWidgets(
+    'only a failed navigation without a document hides the old page',
+    (tester) async {
+      final controller = WorkspaceController(
+        persistence: MemoryWorkspacePersistence(),
+        credentials: MemoryCredentialStore(),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: perantTheme(),
+          home: ComputerBrowserScreen(controller: controller),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('测试网页'), findsOneWidget);
+
+      native['url'] = 'https://unavailable.invalid/';
+      native['error'] = '网页证书验证失败，已停止加载。';
+      native['pageUnavailable'] = true;
+      await controller.browser.refreshState();
+      await tester.pump();
+      expect(find.text('测试网页'), findsNothing);
+      expect(find.text('网页证书验证失败，已停止加载。'), findsOneWidget);
+      final save = find.byKey(const ValueKey('computer-browser-save-page'));
+      expect(tester.widget<IconButton>(save).onPressed, isNull);
+      await tester.enterText(find.byType(TextField), 'https://draft.invalid/');
+      await tester.tap(find.text('重试'));
+      await tester.pumpAndSettle();
+      expect(native['url'], 'https://unavailable.invalid/');
+      expect(find.text('重新打开的网页'), findsOneWidget);
+      expect(find.text('重试'), findsNothing);
+
+      native['pageUnavailable'] = false;
+      native['error'] = '网页服务器返回错误（HTTP 404）。';
+      native['title'] = '服务端错误页';
+      await controller.browser.refreshState();
+      await tester.pump();
+      expect(find.text('服务端错误页'), findsOneWidget);
+      expect(find.text('网页服务器返回错误（HTTP 404）。'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    },
+  );
   testWidgets(
     'return to desktop hands back the exact published file without saving twice',
     (tester) async {

@@ -23,6 +23,7 @@ final class ComputerBrowserState {
     this.provider = 'Android System WebView',
     this.revision = 0,
     this.error = '',
+    this.pageUnavailable = false,
     this.scrollY = 0,
     this.pageHeight = 0,
   });
@@ -40,6 +41,9 @@ final class ComputerBrowserState {
   final String provider;
   final int revision;
   final String error;
+
+  /// The main request failed before it supplied a document to display.
+  final bool pageUnavailable;
 
   /// Vertical scroll offset and full page height in viewport pixels.
   /// [pageHeight] is 0 when the native side did not report it.
@@ -65,10 +69,12 @@ final class ComputerBrowserState {
       return value;
     }
 
+    final title = field<String>('title');
+    final pageUnavailable = map['pageUnavailable'] == true;
     final state = ComputerBrowserState(
       id: field<String>('id'),
       url: field<String>('url'),
-      title: field<String>('title'),
+      title: pageUnavailable ? '' : title,
       loading: field<bool>('loading'),
       canGoBack: field<bool>('canGoBack'),
       canGoForward: field<bool>('canGoForward'),
@@ -79,6 +85,7 @@ final class ComputerBrowserState {
       provider: field<String>('provider'),
       revision: field<int>('revision'),
       error: reportedError,
+      pageUnavailable: pageUnavailable,
       scrollY: optional('scrollY'),
       pageHeight: optional('pageHeight'),
     );
@@ -87,7 +94,7 @@ final class ComputerBrowserState {
       _url(state.url);
       _viewport(state.width, state.height);
       if (state.revision < 0 ||
-          state.title.length > 1024 ||
+          title.length > 1024 ||
           state.error.length > 512 ||
           state.provider.isEmpty ||
           state.provider.length > 512) {
