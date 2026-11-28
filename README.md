@@ -1,189 +1,225 @@
+<!-- Keep README.md (English) and README.zh-CN.md (简体中文) in sync when either changes. -->
+
 <p align="center">
-  <img src="apps/perant/assets/branding/perant-launcher-icon-1024.png" alt="PerAnt 小蚁 App 图标" width="96">
+  <img src="apps/perant/assets/branding/perant-launcher-icon-1024.png" alt="PerAnt app icon" width="96">
 </p>
 
-<h1 align="center">PerAnt · 小蚁</h1>
+<h1 align="center">PerAnt</h1>
 
 <p align="center">
-  以对话为入口的手机个人智能体工作台。<br>
-  你和模型在同一台本地“电脑”里查资料、跑 Linux 工具、改文件，再把结果带回对话。
+  <b>English</b> · <a href="README.zh-CN.md">简体中文</a>
 </p>
 
 <p align="center">
+  A conversation-first personal agent workspace for Android phones.<br>
+  You and the model share one local “computer” to read, run Linux tools and edit files, then bring the results back to the chat.
+</p>
+
+<p align="center">
+  <a href="https://github.com/W1nnnd/PerAnt/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/W1nnnd/PerAnt?include_prereleases&label=release"></a>
   <img alt="Android 10+ arm64" src="https://img.shields.io/badge/Android-10%2B%20arm64-3DDC84?logo=android&logoColor=white">
   <img alt="Flutter 3.50" src="https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white">
   <a href="LICENSE"><img alt="GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-blue"></a>
 </p>
 
 <p align="center">
-  <a href="https://w1nnnd.github.io/PerAnt/">项目首页</a> ·
-  <a href="#下载与安装">下载</a> ·
-  <a href="https://github.com/W1nnnd/PerAnt/releases">发布记录</a> ·
-  <a href="docs/DEVELOPMENT_STATUS.md">开发状态</a> ·
-  <a href="TASK_PLAN.md">任务规划书</a>
+  <a href="https://w1nnnd.github.io/PerAnt/">Website</a> ·
+  <a href="#download-and-install">Download</a> ·
+  <a href="https://github.com/W1nnnd/PerAnt/releases">Releases</a> ·
+  <a href="docs/DEVELOPMENT_STATUS.md">Development status</a> ·
+  <a href="TASK_PLAN.md">Project plan</a>
 </p>
 
 > [!NOTE]
-> PerAnt 处于早期开发预览。当前源码为 **0.0.31+2040**，实现和验证集中在 **Android ARM64**。公开安装包最新为 0.0.14 真机验收包，带完整对应源码的是 0.0.1。下文介绍的部分功能在 0.0.15 及以后加入，需要[从源码构建](#从源码构建-android-apk)。iOS 运行时、长期后台和实体手机验收仍在开发计划中。
+> PerAnt is an early development preview. The source is at **0.0.31+2040**, and implementation and testing focus on **Android ARM64**. The newest public package is the 0.0.14 real-device acceptance build, and 0.0.1 is the newest one published with complete corresponding source. Some features below arrived in 0.0.15 or later and require [building from source](#build-from-source). The app interface and most project documents are currently in Simplified Chinese.
 
-## 简介
+<details>
+<summary><b>Table of contents</b></summary>
 
-PerAnt 把手机变成一台你和模型共用的电脑。对话是主入口，普通聊天不会动用电脑。写好任务后点输入框旁的电脑按钮（「用电脑做这件事」）并确认授权，模型才能在应用内的 Linux 工作区查看网页、运行命令、操作桌面和读写文件。你可以随时接管，改完再交回给小蚁继续。
+- [Overview](#overview)
+- [Screenshots](#screenshots)
+- [Features](#features)
+- [Quick start](#quick-start)
+- [Privacy and permissions](#privacy-and-permissions)
+- [Download and install](#download-and-install)
+- [Verification and known limitations](#verification-and-known-limitations)
+- [Roadmap](#roadmap)
+- [Build from source](#build-from-source)
+- [Architecture](#architecture)
+- [Documentation](#documentation)
+- [FAQ](#faq)
+- [Contributing](#contributing)
+- [Acknowledgements](#acknowledgements)
+- [License](#license)
 
-Flutter 负责共享界面与业务逻辑，原生组件连接 Linux、图形桌面和浏览器。复杂任务使用你自行配置的 OpenAI 格式兼容 API。资料检索、会议纪要等基础工作也能交给设备上的本地模型离线完成。界面参考 nanoMuse 的对话优先思路，可视化 Linux 参考 [Tiny Container](https://github.com/Cateners/tiny_container)。
+</details>
 
-## 界面预览
+## Overview
 
-截图来自 Android 模拟器上运行的普通 APK，均为原图，未经重绘。列表中是验收时创建和导入的示例资料。版本与来源见[截图说明](docs/images/README.md)。
+PerAnt turns a phone into a computer that you and a model use together. The assistant is called 小蚁 (Xiaoyi, “little ant”). Chat is the main entry point, and ordinary chat never touches the computer. To hand over a task, type it, tap the computer button next to the input box (「用电脑做这件事」, “use the computer for this”) and confirm the authorization. Only then can the model browse, run commands, operate the desktop and read or write files inside the app's Linux workspace. You can take over at any time and hand control back when you are done.
+
+Flutter provides the shared interface and business logic, and native components connect Linux, the graphical desktop and the browser. Complex tasks use an OpenAI-compatible API that you configure yourself. Library search, meeting minutes and other basic work can also run offline on an on-device model. The conversation-first layout takes cues from nanoMuse, and the visual Linux desktop takes cues from [Tiny Container](https://github.com/Cateners/tiny_container).
+
+## Screenshots
+
+Unedited screenshots of the regular APK on an Android emulator. The lists contain sample material created or imported during acceptance tests. Versions and sources are recorded in the [screenshot notes](docs/images/README.md).
 
 <table>
   <tr>
-    <th>对话首页 · 0.0.27</th>
-    <th>电脑工作区 · 0.0.27</th>
-    <th>文档资料 · 0.0.28</th>
+    <th>Chat home · 0.0.27</th>
+    <th>Computer workspace · 0.0.27</th>
+    <th>Document library · 0.0.28</th>
   </tr>
   <tr>
-    <td><a href="docs/images/home-android-v027.png"><img src="docs/images/home-android-v027.png" alt="小蚁问候、开场建议与输入框" width="220"></a></td>
-    <td><a href="docs/images/computer-android-v027.png"><img src="docs/images/computer-android-v027.png" alt="浏览器和工作文件位于 Linux 设备说明上方" width="220"></a></td>
-    <td><a href="docs/images/files-android-v028.png"><img src="docs/images/files-android-v028.png" alt="本机文档、新建和导入入口与示例资料列表" width="220"></a></td>
+    <td><a href="docs/images/home-android-v027.png"><img src="docs/images/home-android-v027.png" alt="Xiaoyi greeting, conversation starters and the input box" width="220"></a></td>
+    <td><a href="docs/images/computer-android-v027.png"><img src="docs/images/computer-android-v027.png" alt="Browser and work files listed above the Linux device notice" width="220"></a></td>
+    <td><a href="docs/images/files-android-v028.png"><img src="docs/images/files-android-v028.png" alt="Local documents with create and import actions and a sample list" width="220"></a></td>
   </tr>
   <tr>
-    <th>任务记录 · 0.0.29</th>
-    <th>工作文件 · 0.0.30</th>
-    <th>Linux 可用时的电脑页 · 组件渲染</th>
+    <th>Task history · 0.0.29</th>
+    <th>Work files · 0.0.30</th>
+    <th>Computer page with Linux · widget render</th>
   </tr>
   <tr>
-    <td><a href="docs/images/tasks-android-v029.png"><img src="docs/images/tasks-android-v029.png" alt="任务记录列表与阅读网页摘录入口" width="220"></a></td>
-    <td><a href="docs/images/work-files-android-v030.png"><img src="docs/images/work-files-android-v030.png" alt="工作文件按网页标题列出保存的摘录" width="220"></a></td>
-    <td><a href="docs/images/computer-widget-v027.png"><img src="docs/images/computer-widget-v027.png" alt="Flutter 直接渲染的电脑页，显示桌面与终端入口" width="220"></a></td>
+    <td><a href="docs/images/tasks-android-v029.png"><img src="docs/images/tasks-android-v029.png" alt="Task history with the read web excerpt action" width="220"></a></td>
+    <td><a href="docs/images/work-files-android-v030.png"><img src="docs/images/work-files-android-v030.png" alt="Work files listing saved excerpts by page title" width="220"></a></td>
+    <td><a href="docs/images/computer-widget-v027.png"><img src="docs/images/computer-widget-v027.png" alt="Flutter render of the computer page with desktop and terminal entries" width="220"></a></td>
   </tr>
 </table>
 
-## 功能
+## Features
 
-### 对话与模型
+### Chat and models
 
-- 支持多会话、任务进度、逐步操作记录和用户接管。任务卡列出保存份数和发送文字的次数，任务记录按保存的网页标题显示。
-- 首次引导可以跳过。内置 OpenAI、Claude、Gemini、DeepSeek、通义千问 / 百炼、Kimi、GLM / 智谱、MiniMax 共 8 家预设。也可以自定义 OpenAI 格式服务的地址、协议（Chat Completions / Responses）、模型和采样参数。
-- 可从当前服务读取模型列表或手填 ID，并保存、切换多个配置。连接测试发送固定短文本，工具测试用两轮固定消息核对工具调用。「模型与偏好设置」页顶显示正在使用的模型、协议和验证结果，编辑中的配置选「保存并启用」后才切换。
-- 在「引用本机资料提问」中预览并勾选最多五段原文或记忆，只把所选材料发给已配置的模型。
+- Multiple conversations, task progress, step-by-step operation records and user takeover. Task cards show how many files were saved and how many times text was sent. Task history lists tasks by the title of the page they saved.
+- The first-run setup can be skipped. Eight presets are built in: OpenAI, Claude, Gemini, DeepSeek, Qwen / Bailian, Kimi, GLM / Zhipu and MiniMax. You can also define any OpenAI-compatible service with its own endpoint, protocol (Chat Completions or Responses), model and sampling parameters.
+- Fetch the model list from the current service or enter an ID by hand, then save and switch between several profiles. The connection test sends a fixed short prompt, and the tool test checks a two-turn tool call round trip. The top of 「模型与偏好设置」 (model and preference settings) shows the active model, protocol and verification result. A profile you are editing takes over only after you choose 「保存并启用」 (save and enable).
+- 「引用本机资料提问」 (ask with local sources) previews up to five passages or memories. Only the passages you select are sent to the configured model.
 
-### 手机里的 Linux 电脑
+### A Linux computer on your phone
 
-- 内置 PRoot、Alpine 3.24.4（aarch64）和 Python 3.14.10，首次使用时从 APK 离线安装。提供真实的 PTY 终端和共享的 `/workspace`，返回实际输出、退出码、取消和超时结果。
-- Xfce 图形桌面包含 Thunar、Mousepad、终端以及 LibreOffice Writer / Calc / Impress，应用按需启动。深色窗口、窄屏任务栏和大尺寸按钮适配触屏。
-- 你和模型共用同一个桌面会话。模型按截图坐标操作键鼠。你接管修改后交回，模型从新画面继续。离开查看页即停止取帧并释放图像，Linux 应用继续保留。
-- 设备无法运行 Linux 时（例如 x86_64 模拟器），电脑页会说明原因，浏览器和工作文件仍可使用。
+- Bundles PRoot, Alpine 3.24.4 (aarch64) and Python 3.14.10, installed offline from the APK on first use. You get a real PTY terminal and a shared `/workspace`, with actual output, exit codes, cancellation and timeouts.
+- An Xfce desktop with Thunar, Mousepad, a terminal and LibreOffice Writer / Calc / Impress, each started on demand. Dark windows, a narrow-screen panel and large buttons are tuned for touch.
+- You and the model share the same desktop session. The model drives the keyboard and mouse from screenshot coordinates. You can take over, make changes and hand back, and the model continues from the fresh screen. Leaving the viewer stops frame capture and frees the images, while Linux apps keep running.
+- On devices that cannot run Linux, such as x86_64 emulators, the computer page explains why, and the browser and work files remain available.
 
-### 原生浏览器与网页摘录
+### Native browser and web excerpts
 
-- 基于 Android 原生 WebView，提供地址栏、历史导航和触控交互。断网或证书验证失败时显示原因，点「重试」重新加载原网址。
-- 「保存网页文字」和模型工具 `browser_save_page` 把正文、来源、保存时间和截断说明写成新的 Markdown（总预算 256 KiB）。保存不覆盖已有文件，也不会停止已就绪的桌面。
-- 在「电脑 → 工作文件」按网页标题打开摘录，打开时比对当前内容与保存时是否一致。在运行中的 Linux 桌面保存后，点「返回桌面并定位」由 Thunar 选中文件，再用 Mousepad 编辑。
-- 在「任务记录」点「阅读网页摘录」可离线阅读，需要时切换到编辑。保存中断后，可从小蚁的任务或「工作文件」核对写入结果。
+- Built on the native Android WebView, with an address bar, history navigation and touch interaction. When the network is down or certificate validation fails, the page shows the reason and 「重试」 (retry) reloads the original URL.
+- 「保存网页文字」 (save page text) and the model tool `browser_save_page` write the body text, source, save time and truncation note to a new Markdown file, within a 256 KiB budget. Saving never overwrites an existing file and never stops a running desktop.
+- Open excerpts by page title from 「电脑 → 工作文件」 (Computer → Work files), which checks whether the content still matches what was saved. After saving from a running Linux desktop, 「返回桌面并定位」 (back to desktop and locate) selects the file in Thunar so you can edit it in Mousepad.
+- In 「任务记录」 (task history), 「阅读网页摘录」 (read web excerpt) opens the excerpt offline, with an edit mode when needed. If a save is interrupted, you can verify what was written from Xiaoyi's task or from Work files.
 
-### 文件、资料与记忆
+### Files, library and memory
 
-- 「文件 → 文档资料」可以新建或导入 TXT、Markdown、DOCX 和文字 PDF。打开文档可查看历史修订与差异，确认版本后离线导出 Word 和 PDF。
-- 中文关键词检索基于 SQLite FTS4，点命中片段会打开对应修订并选中原文。可选的离线语义检索使用约 24.1 MB 的 BGE 中文模型，在「文件 → 资料备份与诊断 → 离线语义检索」下载或导入。
-- 「资料备份与诊断 → 长期记忆」可查看、修改和删除本机提取的偏好，也可暂停自动提取。
-- 工作区备份包含文档及历史、对话、任务、偏好和记忆，不包含凭据。
-- 「电脑工作区」提供共享文件浏览、UTF-8 编辑、SHA256 冲突检测和 Markdown 预览。
+- 「文件 → 文档资料」 (Files → Documents) creates or imports TXT, Markdown, DOCX and text-based PDF. Each document keeps its revisions and diffs, and a confirmed revision exports offline to Word and PDF.
+- Chinese keyword search uses SQLite FTS4, and tapping a hit opens the matching revision with the text selected. Optional offline semantic search uses a BGE Chinese model of about 24.1 MB, downloaded or imported from 「文件 → 资料备份与诊断 → 离线语义检索」.
+- 「资料备份与诊断 → 长期记忆」 (long-term memory) lets you view, edit and delete preferences extracted on the device, or pause extraction.
+- A workspace backup includes documents with their history, conversations, tasks, preferences and memories. It never includes credentials.
+- 「电脑工作区」 (computer workspace) offers shared file browsing, UTF-8 editing, SHA-256 conflict detection and Markdown preview.
 
-### 本地模型与内容产出
+### On-device models and content output
 
-- 在「模型设置 → 本地中文模型」下载（支持断点续传）或导入 Qwen3.5 0.8B / 2B（GGUF Q4_K_M），校验大小与 SHA-256 后由 llama.cpp 在 CPU 上离线运行。可以离线提问、查资料、建笔记，执行前由你确认。
-- 会议纪要支持 1–5 份资料，合计最多 2 万字，先分段归纳再汇总。正文只引用原文句子，每条引文附资料修订和字位。已完成的分段和汇总会保存，中断后重新打开原资料并加载同一模型即可继续。
-- 编辑器可以润色选中的 1–320 字，并显示逐字差异。
-- 已确认的资料可以生成可编辑的课件大纲，导出可在 PowerPoint 中继续编辑的 PPTX。也可以生成静态 HTML，在 Android 工作区修改源码并离线预览。
-- 安装 Linux 或本地模型前会显示空间预算，Android 同时显示应用所在分区的可用容量。
+- 「模型设置 → 本地中文模型」 (local Chinese model) downloads, with resume, or imports Qwen3.5 0.8B / 2B (GGUF Q4_K_M). After the size and SHA-256 check, llama.cpp runs it offline on the CPU for questions, library lookups and notes. You confirm each action before it runs.
+- Meeting minutes take 1–5 sources totalling up to 20,000 characters, summarise them in segments and then combine the results. The minutes quote only original sentences, and every quote cites its source revision and character offsets. Finished segments are saved, so after an interruption you reopen the sources, load the same model and continue.
+- The editor can polish a selection of 1–320 characters and shows a character-level diff.
+- A confirmed document can become an editable course outline and export to a PPTX that stays editable in PowerPoint. It can also become static HTML that you edit and preview offline in the Android workspace.
+- Before installing Linux or a local model, the app shows the space budget and, on Android, the free space on the app's partition.
 
-## 授权与数据边界
+## Quick start
 
-- 普通聊天不获得文件、截图或键鼠权限。电脑任务逐次授权，授权弹层列出目标服务、模型、地址和将要发送的数据范围。
-- 结构化 Shell 命令逐条确认，桌面键鼠授权包含 GUI 终端输入。每个任务最多 12 轮模型请求、24 次工具调用。
-- 网页、文件和截图内容只作为任务数据，不能授予新权限。登录、提交、发送、付款等外部动作需要你对具体行为授权。
-- API Key 存入平台凭据存储，配置只保存引用。截图不写入 SQLite，备份不含凭据。
-- 浏览器拒绝证书错误和混合内容，不开放下载、上传、文件选择、相机、麦克风和定位，模型也不能执行任意 JavaScript。
-- PRoot 是 Linux 用户空间运行方案，不是已证明强隔离的虚拟机。目前不支持操作其他 Android 应用。
+1. Install the APK from [Download and install](#download-and-install).
+2. On first launch, configure a model service or skip this step. You can change it later from the menu under 「模型与偏好设置」.
+3. Chat as usual. To let the model use the computer, type the task, tap the computer button next to the input box and confirm the authorization sheet.
+4. Open the 「电脑」 (Computer) tab to watch or take over the desktop and browser. The first time you initialize Linux there, it installs offline from the APK.
+5. Open the 「文件」 (Files) tab to create or import documents. If you want offline features, download the local Chinese model and the semantic search model.
 
-使用流程和更多边界见[容器电脑](docs/CONTAINER_COMPUTER.md)、[基础应用](docs/DESKTOP_APPLICATIONS.md)和[网页文字保存](docs/BROWSER_PAGE_SAVE.md)。
+## Privacy and permissions
 
-## 下载与安装
+- Ordinary chat gets no access to files, screenshots, keyboard or mouse. Each computer task is authorized separately, and the authorization sheet lists the target service, model, endpoint and the data that will be sent.
+- Structured shell commands are confirmed one by one. Desktop keyboard and mouse authorization covers typing into GUI terminals. Each task allows at most 12 model requests and 24 tool calls.
+- Web pages, files and screenshots are treated as task data and cannot grant new permissions. Logging in, submitting, sending, paying and similar external actions need your explicit authorization.
+- API keys live in the platform credential store, and profiles keep only a reference. Screenshots are not written to SQLite, and backups never include credentials.
+- The browser rejects certificate errors and mixed content. Downloads, uploads, file pickers, camera, microphone and location are disabled, and the model cannot run arbitrary JavaScript.
+- PRoot is a user-space Linux runtime, not a virtual machine with proven strong isolation. PerAnt does not operate other Android apps.
 
-| 安装包 | 说明 |
+The workflow and further boundaries are described in [Container computer](docs/CONTAINER_COMPUTER.md), [Desktop applications](docs/DESKTOP_APPLICATIONS.md) and [Saving web page text](docs/BROWSER_PAGE_SAVE.md) (Chinese).
+
+## Download and install
+
+| Package | Notes |
 | --- | --- |
-| **[0.0.1 APK](https://github.com/W1nnnd/PerAnt/releases/download/v0.0.1/PerAnt-0.0.1-debug-arm64.apk)** | 首个经真实模型服务实测的版本。[Release](https://github.com/W1nnnd/PerAnt/releases/tag/v0.0.1) 附带三卷 Linux 对应源码、匹配的 PerAnt 源码和 [SHA256 校验清单](https://github.com/W1nnnd/PerAnt/releases/download/v0.0.1/SHA256SUMS)。 |
-| [0.0.14 APK](https://github.com/W1nnnd/PerAnt/releases/tag/v0.0.14) | ARM64 真机验收包，只含 APK 与 `.sha256`。Linux 第三方输入与 0.0.1 相同，对应源码分卷在 0.0.1 的 Release 中。 |
-| [0.9.0 预览包](https://github.com/W1nnnd/PerAnt/releases/tag/v0.9.0-preview) | 旧编号。发布前没有连接过真实模型服务，自己输入的任务不会真正执行，不建议使用。 |
+| **[0.0.1 APK](https://github.com/W1nnnd/PerAnt/releases/download/v0.0.1/PerAnt-0.0.1-debug-arm64.apk)** | The first release tested against a real model service. [The release](https://github.com/W1nnnd/PerAnt/releases/tag/v0.0.1) ships three Linux corresponding-source volumes, the matching PerAnt source and a [SHA256 manifest](https://github.com/W1nnnd/PerAnt/releases/download/v0.0.1/SHA256SUMS). |
+| [0.0.14 APK](https://github.com/W1nnnd/PerAnt/releases/tag/v0.0.14) | ARM64 real-device acceptance build with only the APK and its `.sha256`. Its Linux third-party inputs match 0.0.1, so the source volumes are in the 0.0.1 release. |
+| [0.9.0 preview](https://github.com/W1nnnd/PerAnt/releases/tag/v0.9.0-preview) | Old numbering. It was never connected to a real model service before release, and typed tasks do not actually run. Not recommended. |
 
-- **设备要求**：Android 10 / API 29 及以上，64 位 ARM（arm64-v8a）。不支持 32 位 ARM 或 x86，尚无 iPhone 安装包。
-- **体积**：调试签名包，包含 Linux 和办公组件，0.0.1 约 518 MiB。首次启动还要解包 Linux 资源，请预留额外存储空间。
-- **安装**：下载到手机后打开，按 Android 提示允许安装。已有旧版可直接覆盖安装。如系统提示签名不一致，先保留重要文件，不要直接卸载，否则会清除数据。
-- **校验**：0.0.1 APK 的 SHA256 为 `aa5e7a9f79c4f00abe5ba78d7a319b60e1a364657c8c566ab47a56ee310e916b`。
+- **Requirements**: Android 10 / API 29 or later on 64-bit ARM (arm64-v8a). 32-bit ARM, x86 and iPhone are not supported.
+- **Size**: a debug-signed package that bundles Linux and office components, about 518 MiB for 0.0.1. The first launch unpacks Linux resources, so leave extra storage free.
+- **Install**: open the downloaded APK on the phone and allow installation when Android asks. Existing versions can be upgraded in place. If Android reports a signature mismatch, back up important files first and do not uninstall, because uninstalling erases app data.
+- **Checksum**: the SHA256 of the 0.0.1 APK is `aa5e7a9f79c4f00abe5ba78d7a319b60e1a364657c8c566ab47a56ee310e916b`.
 
-普通安装只需 APK。源码分卷的重组和校验见[发行材料说明](docs/PUBLIC_BINARY_RELEASE.md)。版本号自 2026-11-16 起从 0.0.1 重新计算，此前的 0.6～0.9 是旧编号下的开发预览，原因见 [0.0.1 说明](docs/releases/0.0.1.md)。
+A normal install needs only the APK. Reassembling and verifying the source volumes is covered in [release materials](docs/PUBLIC_BINARY_RELEASE.md). Version numbers restarted at 0.0.1 on 2026-11-16; 0.6–0.9 were development previews under the old numbering, as explained in the [0.0.1 notes](docs/releases/0.0.1.md).
 
-## 验证情况与已知限制
+## Verification and known limitations
 
-所有检查都在本地执行，仓库不配置 GitHub CI。原始日志和本机构建包不随源码提交。每个版本的实现、测试数和设备记录见[开发状态](docs/DEVELOPMENT_STATUS.md)。
+All checks run locally, and the repository has no GitHub CI. Raw logs and locally built packages are not committed. Each version's implementation, test counts and device records are in [Development status](docs/DEVELOPMENT_STATUS.md).
 
-**自动检查。** 0.0.31 的静态分析与 362 项常规测试通过。0.0.30 的明细为 Python 15 项、核心与 Gateway 41 项、应用与平台 305 项。
+**Automated checks.** For 0.0.31, static analysis and 362 regular tests pass. The 0.0.30 breakdown was 15 Python tests, 41 core and Gateway tests, and 305 app and platform tests.
 
-**真实模型实测。**
+**Real-model testing.**
 
-| 版本 | 环境 | 结果 |
+| Version | Environment | Result |
 | --- | --- | --- |
-| 0.0.1 | DeepSeek `deepseek-chat`，Chat Completions，4 GB 模拟器 | 普通聊天、模型写文件、在桌面终端执行命令、打开网页点击链接并保存（连续 5 次）等用户流程通过。[逐项记录](docs/releases/0.0.1.md) |
-| Gateway 0.1.1 | 本机 llama.cpp，Qwen3-VL-8B-Instruct | Chat Completions 和 Responses 各 5/5。[网关实测](packages/perant_gateway/README.md#真实服务检查) |
-| 0.0.21 | 同一本机视觉模型，Android x86_64 模拟器 | 中文表单 3/3，长页导航 1/1，延迟正文 1/1 |
-| 0.0.26 | 同一本机视觉模型，ARM64 Linux 容器中的 Writer | 用户交回后由模型续写并保存，两次复测均未通过 |
+| 0.0.1 | DeepSeek `deepseek-chat`, Chat Completions, 4 GB emulator | User flows passed, including chat, model file writes, running commands in the desktop terminal, and opening a page, clicking a link and saving it (5 runs in a row). [Detailed record](docs/releases/0.0.1.md) |
+| Gateway 0.1.1 | Local llama.cpp, Qwen3-VL-8B-Instruct | 5/5 on both Chat Completions and Responses. [Gateway check](packages/perant_gateway/README.md#真实服务检查) |
+| 0.0.21 | Same local vision model, Android x86_64 emulator | Chinese form 3/3, long-page navigation 1/1, delayed content 1/1 |
+| 0.0.26 | Same local vision model, Writer in an ARM64 Linux container | Model continuing and saving after a user handback: both reruns failed |
 
-**本地模型。** 0.0.7 在 4 GB 模拟器上用 2 个 CPU 线程测试 50 条固定指令。默认的 0.8B / 2K 上下文正确 49/50，模型加载后 P50 为 2.77 秒。2B / 2K 正确 50/50，P50 为 7.16 秒，未达到约 5 秒的目标。实体手机成绩待测。
+**On-device model.** In 0.0.7, a 4 GB emulator ran 50 fixed instructions on 2 CPU threads. The default 0.8B model with a 2K context got 49/50 right, with a P50 of 2.77 s once loaded. The 2B model with a 2K context got 50/50, with a P50 of 7.16 s, which misses the target of about 5 seconds. Results on physical phones are still pending.
 
-**已知限制**：
+**Known limitations**:
 
-- 设备验收主要在 Android API 37 x86_64 模拟器和 ARM64 模拟环境中完成。原生 ARM64 手机上的 Linux 桌面交回，以及 4 GB 实体手机的输入、响应、内存和耗电仍待实测。历史上 3 GB / 2 核 / 软件渲染配置的 Linux 冷安装曾超时。
-- 系统后台、锁屏续跑和进程被回收后的完整恢复尚未接入。重开后，未完成的任务标为中断，不会自动重放云请求、命令或表单提交。
-- 除 DeepSeek 外的云端预设尚未实测。多步图形任务受点击精度和 12 轮上限影响。
-- Writer 的 ODT / DOCX 保存与重开有自动化验证。Calc / Impress、复杂排版和完整多步共控需要单独验收。
-- 收起网页后，页面在首分钟内仍会发出定时请求，渲染进程也会继续占用内存，明确关闭浏览器后才释放。[资源实测](docs/DEVELOPMENT_STATUS.md#浏览器收起后的内存与请求)
-- iOS 目前只有能力诊断，未接入 iSH、本地推理和浏览器共控。Flutter 共享代码不等于 iPhone 运行时已就绪。
+- Device acceptance has mostly run on Android API 37 x86_64 emulators and an ARM64 emulated environment. Desktop handback on a native ARM64 phone, and input, response time, memory and battery on a physical 4 GB phone, are still untested. A cold Linux install once timed out on a historical 3 GB / 2-core / software-rendering configuration.
+- System background execution, continuing while locked, and full recovery after the process is killed are not implemented yet. After reopening, unfinished tasks are marked interrupted, and cloud requests, commands and form submissions are never replayed automatically.
+- Cloud presets other than DeepSeek have not been tested. Multi-step GUI tasks are limited by click accuracy and the 12-round cap.
+- Writer saves and reopens ODT / DOCX in automated tests. Calc / Impress, complex layouts and full multi-step co-control need separate acceptance.
+- After the browser is collapsed, the page keeps sending its timed requests for about the first minute and the renderer process keeps its memory until you close the browser explicitly. [Measurements](docs/DEVELOPMENT_STATUS.md#浏览器收起后的内存与请求)
+- iOS has capability diagnostics only, with no iSH, on-device inference or browser co-control yet. Sharing Flutter code does not mean the iPhone runtime is ready.
 
-## 路线图
+## Roadmap
 
-详细范围以[任务规划书](TASK_PLAN.md)为准。开发顺序随设备验证结果调整，不承诺固定完成日期。
+The [project plan](TASK_PLAN.md) defines the detailed scope. The order follows device results, and there are no fixed dates.
 
-当前优先：
+Current priorities:
 
-- **界面体验**：在设备上检查真实触控、系统键盘和放大字体时的布局。
-- **发行维护**：保持 APK、Linux 对应源码、构建配方、静态依赖与校验清单同步。运行资源变化后须重新审阅。
-- **运行基础**：定位 3 GB 模拟器冷安装超时，测量首启时间、桌面内存和按需显示的释放效果，建立实体低配手机基线。
+- **Interface**: check layouts on devices with real touch input, the system keyboard and enlarged fonts.
+- **Release upkeep**: keep the APK, Linux corresponding source, build recipes, static dependencies and checksum manifests in step. Runtime resource changes need a fresh review.
+- **Runtime groundwork**: find the cause of the 3 GB emulator cold-install timeout, measure first launch, desktop memory and how much on-demand display frees, and set a baseline on a physical low-end phone.
 
-随后完善以下工作流：
+Workflows that follow:
 
-1. **网页到 Linux 的人工闭环。** 在原生 ARM64 手机的同一桌面打开保存的文件，由你修改中文后交回模型，核对它是否依据新画面继续。
-2. **真实模型的桌面交回。** 在 Writer 中完成接管、修改、交回、续写、另存和重开。登录页和其他云端供应商另行验收。
-3. **本地模型实测。** 本地推理已在 0.0.7 接入。下一步在 4 GB 实体手机上测量中文指令、工具能力、冷热启动、内存和能耗。
-4. **后台与恢复。** 验证 Android 前台服务、锁屏、断网和进程回收后的步骤恢复，保留已生成的文件，避免重复执行副作用。
-5. **资料与记忆。** 实测跨设备的备份迁移，评估混合检索带来的提升。
-6. **内容工作流。** 继续核验文档格式兼容、会议纪要质量和双端往返。
-7. **iOS 可行性。** 独立验证 iSH、本地推理、文件交换、取消、生命周期和签名分发，再决定双端可用范围。
+1. **Web to Linux, by hand.** On a native ARM64 phone, open a saved file in the same desktop, edit some Chinese text, hand back to the model and check that it continues from the new screen.
+2. **Desktop handback with real models.** In Writer, complete takeover, edit, handback, continuation, save-as and reopen. Login pages and other cloud providers are accepted separately.
+3. **On-device model on hardware.** On-device inference landed in 0.0.7. Next, measure Chinese instructions, tool use, cold and warm starts, memory and power on a physical 4 GB phone.
+4. **Background and recovery.** Verify step recovery with an Android foreground service, screen lock, network loss and process kills, keeping generated files and avoiding repeated side effects.
+5. **Library and memory.** Test backup migration across devices and measure what hybrid search adds.
+6. **Content workflows.** Keep checking document format compatibility, meeting-minutes quality and round trips between platforms.
+7. **iOS feasibility.** Validate iSH, on-device inference, file exchange, cancellation, lifecycle and signed distribution separately before deciding what runs on both platforms.
 
-## 从源码构建 Android APK
+## Build from source
 
-模型权重、生成的 Linux 二进制资源和 APK 不提交到 Git。`tool/` 下的脚本为 Bash 与 Python 3 脚本，需在类 Unix shell 中执行。
+Model weights, generated Linux binaries and APKs are not committed. Scripts under `tool/` are Bash and Python 3 scripts and need a Unix-like shell.
 
-| 依赖 | 版本 |
+| Dependency | Version |
 | --- | --- |
 | Flutter / Dart | 3.50.0 / 3.14.0 |
 | Android SDK / NDK | API 36 / `28.2.13676358` |
-| JDK | 17 及以上（本地验证使用 JDK 21） |
-| 其他 | Python 3、GNU make，以及用于构建 PNG/XPM 兼容库的 Docker |
+| JDK | 17 or later (JDK 21 used locally) |
+| Other | Python 3, GNU make, and Docker for building the PNG/XPM compatibility libraries |
 
-先按 [Flutter 官方说明](https://docs.flutter.dev/install)准备 SDK。完整的资源准备要求见 [Linux 资源与来源](docs/LINUX_RUNTIME_SOURCES.md)。首次构建需要下载固定版本的输入，请预留足够的磁盘空间。
+Set up the SDK following the [official Flutter guide](https://docs.flutter.dev/install). Full resource requirements are in [Linux runtime sources](docs/LINUX_RUNTIME_SOURCES.md). The first build downloads pinned inputs, so leave plenty of disk space.
 
-从项目根目录执行：
+From the repository root:
 
 ```sh
 tool/flutterw pub get
@@ -192,70 +228,121 @@ tool/check
 tool/build-apk
 ```
 
-| 脚本 | 作用 |
+| Script | Purpose |
 | --- | --- |
-| `tool/prepare-linux-runtime` | 下载并校验固定版本的 Linux 运行资源。`--verify-existing` 离线检查已有资源 |
-| `tool/check` | Python 测试、Dart 格式检查、全仓静态分析、Dart 与 Flutter 测试 |
-| `tool/build-apk` | 在 `artifacts/apk/` 下生成 ARM64 调试包和 `.sha256`，并打印 APK 路径 |
+| `tool/prepare-linux-runtime` | Downloads and verifies the pinned Linux runtime resources. `--verify-existing` checks existing resources offline |
+| `tool/check` | Python tests, Dart formatting, workspace-wide static analysis, and Dart and Flutter tests |
+| `tool/build-apk` | Builds the ARM64 debug APK and its `.sha256` under `artifacts/apk/` and prints the APK path |
 
-连接已授权 USB 调试的 Android 10 或更高版本设备，安装当前构建：
+Install the build on a USB-debugging-enabled device running Android 10 or later:
 
 ```sh
 adb devices
 adb install -r artifacts/apk/PerAnt-0.0.31-debug-arm64.apk
 ```
 
-开发调试时先执行 `tool/flutterw devices`，再在 `apps/perant` 中运行 `../../tool/flutterw run -d <设备ID>`。设备集成测试按需运行，例如 `../../tool/flutterw test integration_test/native_smoke_test.dart -d <设备ID>`。移动端以原生 APK 和设备或模拟器验证，不以网页预览替代。
+For development, run `tool/flutterw devices`, then `../../tool/flutterw run -d <device-id>` inside `apps/perant`. Device integration tests run on demand, for example `../../tool/flutterw test integration_test/native_smoke_test.dart -d <device-id>`. Mobile behaviour is verified with the native APK on a device or emulator, never with a web preview.
 
-包装器依次查找 `PERANT_FLUTTER_SDK`、项目内的 `.tooling/flutter` 和 PATH 中的 Flutter，也会识别项目本地的 Android SDK 和 JDK。SDK、缓存、APK 与生成资源不应提交为源码。
+The wrappers look for `PERANT_FLUTTER_SDK`, then `.tooling/flutter` in the project, then Flutter on PATH, and they also pick up a project-local Android SDK and JDK. SDKs, caches, APKs and generated resources do not belong in source control.
 
-## 架构
+## Architecture
 
 ```mermaid
 flowchart TD
-    UI["Flutter 界面<br>对话 · 电脑 · 文件"] --> APP["WorkspaceController<br>任务编排与工具循环"]
-    APP --> CORE["perant_core<br>任务、授权、文档契约"]
-    APP --> GW["perant_gateway<br>OpenAI 格式 HTTP / SSE"]
-    APP --> DATA["SQLite · FTS4<br>平台凭据存储"]
-    APP --> LOCAL["本机推理<br>llama.cpp · ONNX Runtime"]
-    APP --> PLAT["perant_platform<br>原生桥"]
-    GW --> API["用户配置的模型服务"]
-    PLAT --> LINUX["PRoot · Alpine · PTY<br>共享 /workspace"]
+    UI["Flutter UI<br>Chat · Computer · Files"] --> APP["WorkspaceController<br>task orchestration and tool loop"]
+    APP --> CORE["perant_core<br>task, authorization and document contracts"]
+    APP --> GW["perant_gateway<br>OpenAI-format HTTP / SSE"]
+    APP --> DATA["SQLite · FTS4<br>platform credential store"]
+    APP --> LOCAL["On-device inference<br>llama.cpp · ONNX Runtime"]
+    APP --> PLAT["perant_platform<br>native bridge"]
+    GW --> API["Model service you configure"]
+    PLAT --> LINUX["PRoot · Alpine · PTY<br>shared /workspace"]
     PLAT --> DESK["Xvnc / RFB<br>Xfce · LibreOffice"]
     PLAT --> WEB["Android WebView"]
 ```
 
-| 路径 | 职责 |
+| Path | Responsibility |
 | --- | --- |
-| `apps/perant` | Flutter 界面、任务编排、共享桌面与浏览器服务、本机推理与检索、持久化 |
-| `packages/perant_core` | 不依赖 Flutter 的任务、授权、文档、供应商和运行时契约 |
-| `packages/perant_gateway` | OpenAI 格式的 HTTP / SSE 传输与流式事件归一化，不执行工具 |
-| `packages/perant_platform` | Android / iOS 原生边界：Linux 与 JNI PTY、共享文件、RFB 桌面、WebView |
-| `tool` | 检查、固定资源准备、源码打包和 APK 构建脚本 |
-| `third_party/linux` | Linux 运行资源的固定来源、许可与重建记录 |
-| `website` | 用 OpenDesign 制作的静态项目首页，部署到 GitHub Pages |
-| `docs` | 架构、功能说明、开发状态与发布记录 |
+| `apps/perant` | Flutter UI, task orchestration, shared desktop and browser services, on-device inference and search, persistence |
+| `packages/perant_core` | Flutter-free contracts for tasks, authorization, documents, providers and runtimes |
+| `packages/perant_gateway` | OpenAI-format HTTP / SSE transport and stream event normalization; never executes tools |
+| `packages/perant_platform` | Android / iOS native boundary: Linux and JNI PTY, shared files, RFB desktop, WebView |
+| `tool` | Checks, pinned resource preparation, source packaging and APK build scripts |
+| `third_party/linux` | Pinned sources, licenses and rebuild records for the Linux runtime |
+| `website` | Static project website made with OpenDesign and deployed to GitHub Pages |
+| `docs` | Architecture, feature notes, development status and release notes |
 
-## 文档
+## Documentation
 
-| 文档 | 内容 |
+The documents below are in Simplified Chinese.
+
+| Document | Contents |
 | --- | --- |
-| [任务规划书](TASK_PLAN.md) | 产品定义、首条完整用户流程、M0–M5 阶段关卡和迭代顺序 |
-| [开发状态](docs/DEVELOPMENT_STATUS.md) | 每个版本的实现、测试数和设备验证记录 |
-| [架构说明](docs/ARCHITECTURE.md) | 模块边界、状态、授权与恢复（记录至 0.8） |
-| [容器电脑](docs/CONTAINER_COMPUTER.md) | 电脑工作区的使用流程、快捷键和文件契约 |
-| [基础应用](docs/DESKTOP_APPLICATIONS.md) | Xfce 与 LibreOffice 应用的入口和验收记录 |
-| [网页文字保存](docs/BROWSER_PAGE_SAVE.md) | 网页正文保存的范围、预算和回执 |
-| [文字任务](docs/PYTHON_TEXT_TASK.md) | 固定 Python 文字整理的输入输出契约 |
-| [本机模型与办公依赖](docs/MODEL_OFFICE_SOURCES.md) | 模型权重、字体、文档导入导出依赖的来源 |
-| [Linux 资源与来源](docs/LINUX_RUNTIME_SOURCES.md) | Linux 运行资源的来源、许可和重建方法 |
-| [发行材料](docs/PUBLIC_BINARY_RELEASE.md) | 公开安装包与对应源码分卷 |
-| [perant_gateway](packages/perant_gateway/README.md) · [perant_platform](packages/perant_platform/README.md) | 网关和原生桥的接口与边界 |
+| [Project plan](TASK_PLAN.md) | Product definition, the first complete user flow, M0–M5 milestones and iteration order |
+| [Development status](docs/DEVELOPMENT_STATUS.md) | Implementation, test counts and device records for every version |
+| [Architecture](docs/ARCHITECTURE.md) | Module boundaries, state, authorization and recovery (as of 0.8) |
+| [Container computer](docs/CONTAINER_COMPUTER.md) | Computer workspace workflow, shortcuts and file contract |
+| [Desktop applications](docs/DESKTOP_APPLICATIONS.md) | Xfce and LibreOffice entry points and acceptance records |
+| [Saving web page text](docs/BROWSER_PAGE_SAVE.md) | Scope, budget and receipts for saved page text |
+| [Text task](docs/PYTHON_TEXT_TASK.md) | Input and output contract of the fixed Python text cleanup |
+| [On-device model and office dependencies](docs/MODEL_OFFICE_SOURCES.md) | Sources of model weights, fonts and document import/export dependencies |
+| [Linux runtime sources](docs/LINUX_RUNTIME_SOURCES.md) | Sources, licenses and rebuild steps for the Linux runtime |
+| [Release materials](docs/PUBLIC_BINARY_RELEASE.md) | Public packages and their corresponding-source volumes |
+| [perant_gateway](packages/perant_gateway/README.md) · [perant_platform](packages/perant_platform/README.md) | Interfaces and boundaries of the gateway and native bridge |
 
-## 许可
+## FAQ
 
-自研代码使用 **GPL-3.0-only**，见 [LICENSE](LICENSE)。第三方组件保留各自的许可、版权与声明，包括 PRoot、Alpine Linux、Xfce、LibreOffice、llama.cpp（经 llamadart 接入）、BGE 中文模型与 ONNX Runtime、PdfBox-Android 和霞鹜文楷字体。详见 [Linux 第三方 NOTICE](third_party/linux/NOTICE.md)、[资源来源说明](docs/LINUX_RUNTIME_SOURCES.md)和[本机模型与办公依赖](docs/MODEL_OFFICE_SOURCES.md)。
+<details>
+<summary><b>Does it need root?</b></summary>
 
-**GPL 允许合规的商用、修改和再分发**，它不能阻止他人合规地分支或销售，也不自动授予 PerAnt 品牌的使用权。每个附带对应源码的公开 Release 都把 APK、对应版本的 Linux 源码分卷、构建配方及校验清单放在同一分发渠道，应用源码由同一发布标签提供。第三方源码的收集与闭包审阅见[发行材料](docs/PUBLIC_BINARY_RELEASE.md)。这项审阅不等于独立清洁重建过每个上游二进制，也不承诺跨工具链逐字节重现。
+No. Linux runs in user space through PRoot. The “super user” notice in Thunar refers to uid 0 inside the PRoot guest, not Android root. PRoot is not strong isolation either.
 
-项目由个人配合 AI 持续开发，当前优先把 Android 上的真实协作链路做可靠。
+</details>
+
+<details>
+<summary><b>Why is the APK so large?</b></summary>
+
+It bundles the offline Linux runtime: Alpine, Python, Xfce, LibreOffice and Chinese fonts, including 355 desktop and office packages. The published package is also a debug build.
+
+</details>
+
+<details>
+<summary><b>Can I use it without an API key?</b></summary>
+
+Yes. The browser, desktop, files, terminal and fixed text tools work without a cloud service. The on-device model and offline semantic search cover questions, notes, library lookups and meeting minutes.
+
+</details>
+
+<details>
+<summary><b>Where does my data go?</b></summary>
+
+Documents, conversations and the library stay on the device. Chat messages go to the model service you configure. Files, screenshots and tool results are sent only for a computer task you authorize, and 「引用本机资料提问」 sends only the passages you select.
+
+</details>
+
+<details>
+<summary><b>Is there an iPhone version?</b></summary>
+
+Not yet. iOS has capability diagnostics only, and the Linux runtime, on-device inference and lifecycle still need a separate feasibility study.
+
+</details>
+
+## Contributing
+
+Bug reports and suggestions are welcome in [GitHub Issues](https://github.com/W1nnnd/PerAnt/issues). Mention the version, the device or emulator, and the steps to reproduce.
+
+- There is no CI, so run `tool/check` locally before submitting a change. Changes that touch the device runtime should also be checked with the native APK on a device or emulator.
+- Source files start with an `SPDX-License-Identifier: GPL-3.0-only` header.
+- When you change the README, update both [English](README.md) and [简体中文](README.zh-CN.md).
+
+## Acknowledgements
+
+The interface takes cues from nanoMuse, and the visual Linux desktop from [Tiny Container](https://github.com/Cateners/tiny_container). PerAnt builds on [PRoot](https://github.com/termux/proot), [Alpine Linux](https://alpinelinux.org/), [Xfce](https://xfce.org/), [LibreOffice](https://www.libreoffice.org/), [llama.cpp](https://github.com/ggml-org/llama.cpp) through [llamadart](https://pub.dev/packages/llamadart), [Qwen](https://huggingface.co/Qwen), [BGE](https://huggingface.co/BAAI/bge-small-zh-v1.5), [ONNX Runtime](https://onnxruntime.ai/), [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android) and the [LXGW WenKai](https://github.com/lxgw/LxgwWenKai) font.
+
+## License
+
+PerAnt's own code is licensed under **GPL-3.0-only**; see [LICENSE](LICENSE). Third-party components keep their own licenses, copyrights and notices, listed in the [Linux third-party NOTICE](third_party/linux/NOTICE.md), [Linux runtime sources](docs/LINUX_RUNTIME_SOURCES.md) and [On-device model and office dependencies](docs/MODEL_OFFICE_SOURCES.md).
+
+**The GPL permits compliant commercial use, modification and redistribution.** It cannot stop others from forking or selling compliant copies, and it grants no right to the PerAnt brand. Every public release that ships corresponding source places the APK, the matching Linux source volumes, build recipes and checksum manifests in the same channel, and the app source comes from the same release tag. Third-party source collection and closure review are described in [release materials](docs/PUBLIC_BINARY_RELEASE.md). That review is not an independent clean rebuild of every upstream binary and does not promise byte-for-byte reproducibility across toolchains.
+
+PerAnt is developed by one person working with AI, and the current focus is making real collaboration on Android reliable.
