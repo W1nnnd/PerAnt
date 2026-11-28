@@ -1,7 +1,7 @@
 # Android Linux runtime notices
 
 The Android Linux environment is an aggregate of separately licensed components.
-PerAnt's GPL-3.0-only license does not replace any upstream component's license.
+PerAnt's own code is distributed under the MIT License. Each upstream component retains its own license and copyright notices.
 
 | Component | Fixed source | License / copyright |
 | --- | --- | --- |
@@ -11,12 +11,12 @@ PerAnt's GPL-3.0-only license does not replace any upstream component's license.
 | Standalone talloc compatibility header | Adapted from the fixed OpenMinis `deps/build_proot.sh` | OpenMinis contributors, GPLv3. Original script and attribution are retained in the verified source inputs. |
 | Alpine 3.24.4 aarch64 minirootfs | Official, unmodified release archive; SHA256 fixed in `sources.lock.json` | Per-package licenses; exact installed package versions, origins and aports commits are in `alpine-packages.json`. |
 | Python 3.14.10-r1 and its 13 additional runtime dependencies | Official Alpine v3.24 APKs, separately SHA256-pinned in `sources.lock.json` | Python is PSF-2.0; retain `licenses/Python-3.14.10-LICENSE.txt`. The dependency inventory retains each package's own license, source origin and aports commit. The signed APK bytes are installed offline into a staged rootfs by Alpine's package manager. |
-| `text_to_markdown.py` | PerAnt's tracked source in `packages/perant_platform/android/src/main/python/` | Original PerAnt code, GPL-3.0-only. This is deterministic text formatting, not a model or semantic summarization implementation. |
+| `text_to_markdown.py` | PerAnt's tracked source in `packages/perant_platform/android/src/main/python/` | Original PerAnt code, MIT. It formats text deterministically. |
 
 Alpine includes GPL-2.0-only executables, MIT/BSD libraries, Apache-2.0 OpenSSL,
 MPL-2.0 certificate data and Zlib-licensed code. These remain separately licensed
 within the root filesystem. BusyBox and other Alpine executables are not linked
-into the GPLv3 PerAnt application. No Linux kernel is included. Python and the
+into the PerAnt application. No Linux kernel is included. Python and the
 additional libraries are delivered as separate official Alpine packages rather
 than changes to the original minirootfs archive.
 
@@ -71,12 +71,12 @@ The `licenses/Desktop-*` files retain 45 reference license texts at a fixed SPDX
 
 LibreOffice retains its MPL-2.0/other upstream terms and branding; its actual installed LICENSE, LICENSE.html and NOTICE are additionally retained in the license inventory. PerAnt does not claim authorship of LibreOffice. Browser functionality uses the Android native browser engine, integrated with the same PerAnt workspace; the system-provided engine is not a Linux APK in this inventory. The unsuccessful experimental Linux Firefox package and its 14 exclusive dependencies are not shipped in runtime v6. No browser sandbox or certificate-validation setting is disabled to accommodate PRoot. Local development probe evidence is retained separately and does not add Firefox binaries to this bundle.
 
-PerAnt's fixed `start_desktop.sh`, its generated configuration, original procedural XPM icons and flat Xfwm window theme are GPL-3.0-only. The interface follows familiar desktop conventions and contains no Apple or Microsoft artwork. The script starts real Xvnc and xfce4-session, whose standard Failsafe clients manage windows, desktop, panel, settings and files. A private session D-Bus is used; no system D-Bus or hardware permission service is started. RFB uses an app-private Unix-domain socket, with TCP disabled; X11 clients use the native host's random MIT-MAGIC-COOKIE-1 authority file. Compositing, workspace thumbnails, automount/autorun and hardware/autostart helpers are disabled. Trusted XPM interface icons use the packaged legacy XPM loader; no image decoder sandbox is disabled. The package licenses continue to apply independently to their respective programs.
+PerAnt's fixed `start_desktop.sh`, its generated configuration, original procedural XPM icons and flat Xfwm window theme use the MIT License. The interface follows familiar desktop conventions and contains no Apple or Microsoft artwork. The script starts real Xvnc and xfce4-session, whose standard Failsafe clients manage windows, desktop, panel, settings and files. A private session D-Bus is used; no system D-Bus or hardware permission service is started. RFB uses an app-private Unix-domain socket, with TCP disabled; X11 clients use the native host's random MIT-MAGIC-COOKIE-1 authority file. Compositing, workspace thumbnails, automount/autorun and hardware/autostart helpers are disabled. Trusted XPM interface icons use the packaged legacy XPM loader; no image decoder sandbox is disabled. The package licenses continue to apply independently to their respective programs.
 
 ## Native PNG/XPM compatibility overlay
 
 The official GdkPixbuf 2.44.7 APK and its signature are preserved. PerAnt separately builds an **LGPL-2.1-or-later GdkPixbuf 2.44.7** shared-library variant from the unmodified GNOME release archive (SHA256 `172f80e3626ec31520a970400f1a3694e04718f6c2cd2885f75250fb5a6995a4`, also verified against the fixed Alpine recipe's SHA512). The native PNG and legacy XPM loaders are built in; Glycin, JPEG, GIF, TIFF, other formats, Android decoders, introspection and thumbnailing are excluded from this variant. No Glycin or bubblewrap sandbox is disabled. The library is installed under `/opt/perant/lib` with its original SONAME, and only the graphical session and its child processes receive that guest-local `LD_LIBRARY_PATH`.
 
-`native-codec.json` and `sources.lock.json` record the source, exact flags, recipe hash, 81 fixed official signed build APKs and the builder's immutable original Alpine minirootfs bytes. `tool/build-linux-codec` imports that rootfs into a dedicated ARM64 Docker image and builds with container networking disabled; it neither updates package indexes nor relies on a mutable Docker Hub tag. The build dependencies are not shipped in the application. The original recipe is `third_party/linux/native-codec/build.sh` (GPL-3.0-only); this does not replace the compiled library's LGPL license. Its original COPYING is retained as `licenses/Desktop-source-gdk-pixbuf-2.44.7-COPYING.txt`.
+`native-codec.json` and `sources.lock.json` record the source, exact flags, recipe hash, 81 fixed official signed build APKs and the builder's immutable original Alpine minirootfs bytes. `tool/build-linux-codec` imports that rootfs into a dedicated ARM64 Docker image and builds with container networking disabled; it neither updates package indexes nor relies on a mutable Docker Hub tag. The build dependencies are not shipped in the application. The original PerAnt recipe `third_party/linux/native-codec/build.sh` uses MIT. The compiled library retains LGPL-2.1-or-later and its original `licenses/Desktop-source-gdk-pixbuf-2.44.7-COPYING.txt`.
 
 The separate library is 198,528 bytes with SHA256 `544c7eaedae251da320d8ee747edc015d2c3cfa6372bae694ad9a6992dbf7d22`. The runtime manifest covers its size and digest; initialization verifies the actual installed library and decodes real fixed PNG and XPM fixtures. Docker build verification also decodes both formats through that exact resulting library. This is an explicitly identified PerAnt compatibility build, not an official Alpine APK or a claim that arbitrary image formats are available. Matching sources, build inputs and these instructions must remain available for a public binary release.

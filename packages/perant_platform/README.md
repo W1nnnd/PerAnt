@@ -1,6 +1,6 @@
 # perant_platform
 
-PerAnt 的原生运行时边界，自研代码使用 GPL-3.0-only。此包提供 Android/iOS 平台诊断与类型化通道，以及 Android PRoot/Alpine 终端、离线 Python、共享文件、Xfce 桌面和原生浏览器。它不执行模型推理，也不提供后台任务服务。当前能力与授权范围见[容器电脑](../../docs/CONTAINER_COMPUTER.md)。
+PerAnt 的原生运行时边界，自研代码采用 [MIT 许可证](LICENSE)。此包提供 Android/iOS 平台诊断与类型化通道，以及 Android PRoot/Alpine 终端、离线 Python、共享文件、Xfce 桌面和原生浏览器。模型推理与后台任务属于独立模块。当前能力与授权范围见[容器电脑](../../docs/CONTAINER_COMPUTER.md)，上游 Linux 组件许可见[第三方声明](../../third_party/linux/NOTICE.md)。
 
 ## 已实现
 

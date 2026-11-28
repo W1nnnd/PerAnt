@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 // Live provider check. Sends real requests with a fixed non-private
 // prompt set. The key is read from the environment and is never printed.

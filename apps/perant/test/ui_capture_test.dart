@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 // Opt-in offline widget renders; no browser or device automation is used.
 import 'dart:io';
 import 'dart:ui' as ui;

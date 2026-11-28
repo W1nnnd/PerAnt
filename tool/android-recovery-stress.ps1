@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 # Run against a dedicated AVD with storage_pressure_test.dart built using
 # --dart-define=PERANT_PROCESS_PROBE=true. Results use test-only SQLite files.
 param(

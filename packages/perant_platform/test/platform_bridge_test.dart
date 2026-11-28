@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

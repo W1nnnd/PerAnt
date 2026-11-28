@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 """Format a bounded, user-supplied text copy as Markdown; no semantic summary."""
 
 import json

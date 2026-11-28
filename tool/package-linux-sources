@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 """Fetch, verify and package the fixed Linux corresponding-source inputs.
 
 This tool verifies inventory bytes; it does not infer that an unreviewed new

@@ -23,7 +23,7 @@ tool/check
 - For UI changes, include a screenshot of the affected screen. Check the flow at a narrow width and enlarged system text, and record any layout limitation you saw.
 - Keep the [English README](README.md) and [Simplified Chinese README](README.zh-CN.md) in sync when changing features, install links or supported devices. Add version-specific verification to [Development status](docs/DEVELOPMENT_STATUS.md).
 - Version the [Gateway](packages/perant_gateway/README.md) separately from the app. For a Gateway interface change, cover the affected protocol in its tests and document the change in the package.
-- Use `SPDX-License-Identifier: GPL-3.0-only` in new project source files. Before publishing a patch, remove personal content and generated build artifacts.
+- Use `SPDX-License-Identifier: MIT` in new PerAnt source files. Keep existing third-party notices. Remove personal content and generated build artifacts before publishing a patch.
 
 ## 简体中文
 
@@ -46,4 +46,4 @@ tool/check
 - 界面改动附上对应页面截图。在窄屏和放大系统字体下走一遍流程，记录发现的布局限制。
 - 功能、安装链接或设备支持发生变化时，同步[英文 README](README.md)与[简体中文 README](README.zh-CN.md)。版本验收结果写入[开发状态](docs/DEVELOPMENT_STATUS.md)。
 - [Gateway](packages/perant_gateway/README.md) 独立于应用编号。修改 Gateway 接口时，更新包内说明和受影响协议的测试。
-- 新建项目源码文件使用 `SPDX-License-Identifier: GPL-3.0-only` 声明。发布补丁前清除私人内容和生成的构建产物。
+- 新建 PerAnt 自研源码文件使用 `SPDX-License-Identifier: MIT`，保留原有第三方声明。发布补丁前清除私人内容和生成的构建产物。

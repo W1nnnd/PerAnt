@@ -11,27 +11,26 @@
 </p>
 
 <p align="center">
-  A conversation-first personal agent workspace for Android phones.<br>
-  You and the model share one local “computer” to read, run Linux tools and edit files, then bring the results back to the chat.
+  A personal AI workspace for Android.<br>
+  Chat, run Linux tools in a shared desktop and turn source material into documents on your phone.
 </p>
 
 <p align="center">
-  <a href="https://github.com/W1nnnd/PerAnt/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/W1nnnd/PerAnt?include_prereleases&label=release"></a>
+  <a href="https://github.com/W1nnnd/PerAnt/releases/tag/v0.0.14"><img alt="Public preview 0.0.14" src="https://img.shields.io/badge/preview-0.0.14-455c3e"></a>
   <img alt="Android 10+ arm64" src="https://img.shields.io/badge/Android-10%2B%20arm64-3DDC84?logo=android&logoColor=white">
-  <img alt="Flutter 3.50" src="https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white">
-  <a href="LICENSE"><img alt="GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-blue"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-216845"></a>
 </p>
 
 <p align="center">
-  <a href="https://w1nnnd.github.io/PerAnt/">Website</a> ·
   <a href="#download-and-install">Download</a> ·
   <a href="#quick-start">Quick start</a> ·
-  <a href="docs/DEVELOPMENT_STATUS.md">Development status</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="https://w1nnnd.github.io/PerAnt/">Website</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
 > [!NOTE]
-> PerAnt is an early development preview. The source is at **0.0.35+2044**, and implementation and testing focus on **Android ARM64**. The newest public package is the 0.0.14 real-device acceptance build, and 0.0.1 is the newest one published with complete corresponding source. Some features below arrived in 0.0.15 or later and require [building from source](#build-from-source). The app interface and most project documents are currently in Simplified Chinese.
+> The public **0.0.14** preview runs on Android 10+ ARM64. To try newer features such as document revision history and local model setup, build **0.0.36+2045** from source. The app interface is in Simplified Chinese. [Build from source](#build-from-source)
 
 <details>
 <summary><b>Table of contents</b></summary>
@@ -238,7 +237,7 @@ Install the build on a USB-debugging-enabled device running Android 10 or later:
 
 ```sh
 adb devices
-adb install -r artifacts/apk/PerAnt-0.0.35-debug-arm64.apk
+adb install -r artifacts/apk/PerAnt-0.0.36-debug-arm64.apk
 ```
 
 For development, run `tool/flutterw devices`, then `../../tool/flutterw run -d <device-id>` inside `apps/perant`. Device integration tests run on demand, for example `../../tool/flutterw test integration_test/native_smoke_test.dart -d <device-id>`. Mobile behaviour is verified with the native APK on a device or emulator, never with a web preview.
@@ -337,8 +336,8 @@ The interface takes cues from nanoMuse, and the visual Linux desktop from [Tiny 
 
 ## License
 
-PerAnt's own code is licensed under **GPL-3.0-only**; see [LICENSE](LICENSE). Third-party components keep their own licenses, copyrights and notices, listed in the [Linux third-party NOTICE](third_party/linux/NOTICE.md), [Linux runtime sources](docs/LINUX_RUNTIME_SOURCES.md) and [On-device model and office dependencies](docs/MODEL_OFFICE_SOURCES.md).
+PerAnt's own code uses the **MIT License** starting with 0.0.36. Older releases remain under the terms shipped with those releases. [LICENSE](LICENSE) · [Release materials](docs/PUBLIC_BINARY_RELEASE.md)
 
-**The GPL permits compliant commercial use, modification and redistribution.** It cannot stop others from forking or selling compliant copies, and it grants no right to the PerAnt brand. Every public release that ships corresponding source places the APK, the matching Linux source volumes, build recipes and checksum manifests in the same channel, and the app source comes from the same release tag. Third-party source collection and closure review are described in [release materials](docs/PUBLIC_BINARY_RELEASE.md). That review is not an independent clean rebuild of every upstream binary and does not promise byte-for-byte reproducibility across toolchains.
+Third-party Linux components, models and fonts retain their own licenses, copyright notices and corresponding source requirements. [Linux notices](third_party/linux/NOTICE.md) · [Linux runtime sources](docs/LINUX_RUNTIME_SOURCES.md) · [Model and office dependencies](docs/MODEL_OFFICE_SOURCES.md)
 
 PerAnt is developed by one person working with AI, and the current focus is making real collaboration on Android reliable.

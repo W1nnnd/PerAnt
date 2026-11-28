@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 # Install the matching device test APK on a dedicated AVD before running.
 param(
     [Parameter(Mandatory)][ValidatePattern('^emulator-[0-9]+$')][string]$Target,

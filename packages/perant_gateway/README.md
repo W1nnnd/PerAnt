@@ -1,8 +1,8 @@
 # perant_gateway
 
-GPL-3.0-only 的 Dart HTTP/SSE 传输包。支持 OpenAI 格式的 Chat Completions 与 Responses，不依赖界面或原生 Linux。
+支持 OpenAI 格式的 Chat Completions 与 Responses 的 Dart HTTP/SSE 传输包，采用 [MIT 许可证](LICENSE)。
 
-网关独立使用 `gateway-v<包版本>` 标记源码，版本号取自本目录的 `pubspec.yaml`。[gateway-v0.1.1 源码](https://github.com/W1nnnd/PerAnt/tree/gateway-v0.1.1/packages/perant_gateway)
+网关独立使用 `gateway-v<包版本>` 标记源码，版本号取自本目录的 `pubspec.yaml`。`0.1.2` 更新许可和随包文件，与 `0.1.1` 使用相同的传输接口及行为。[gateway-v0.1.2 源码](https://github.com/W1nnnd/PerAnt/tree/gateway-v0.1.2/packages/perant_gateway)
 
 ## 已实现
 
@@ -37,7 +37,7 @@ PERANT_LIVE_API_KEY=… PERANT_LIVE_MODEL=deepseek-chat ../../tool/dartw run too
 
 | 实测环境 | 协议 | 通过项数 |
 | --- | --- | --- |
-| 2026-11-28，本机 llama.cpp b12816，Qwen3-VL-8B-Instruct Q4_K_M | Chat Completions | 5/5 |
+| 2026-11-28，0.1.1，本机 llama.cpp b12816，Qwen3-VL-8B-Instruct Q4_K_M | Chat Completions | 5/5 |
 | 同一服务和模型 | Responses | 5/5 |
 | 2026-11-16，DeepSeek `deepseek-chat` | Chat Completions | 5/5 |
 

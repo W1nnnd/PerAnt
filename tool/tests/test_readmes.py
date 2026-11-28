@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 """Keep the two README entry points usable as the app and releases change."""
 
 from pathlib import Path

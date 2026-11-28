@@ -11,27 +11,26 @@
 </p>
 
 <p align="center">
-  以对话为入口的手机个人智能体工作台。<br>
-  你和模型在同一台本地“电脑”里查资料、跑 Linux 工具、改文件，再把结果带回对话。
+  Android 上的个人 AI 工作台。<br>
+  和小蚁对话、在共享桌面运行 Linux 工具，在手机上把资料整理成文档。
 </p>
 
 <p align="center">
-  <a href="https://github.com/W1nnnd/PerAnt/releases"><img alt="最新发布" src="https://img.shields.io/github/v/release/W1nnnd/PerAnt?include_prereleases&label=release"></a>
+  <a href="https://github.com/W1nnnd/PerAnt/releases/tag/v0.0.14"><img alt="公开预览 0.0.14" src="https://img.shields.io/badge/preview-0.0.14-455c3e"></a>
   <img alt="Android 10+ arm64" src="https://img.shields.io/badge/Android-10%2B%20arm64-3DDC84?logo=android&logoColor=white">
-  <img alt="Flutter 3.50" src="https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white">
-  <a href="LICENSE"><img alt="GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-blue"></a>
+  <a href="LICENSE"><img alt="MIT 许可证" src="https://img.shields.io/badge/license-MIT-216845"></a>
 </p>
 
 <p align="center">
-  <a href="https://w1nnnd.github.io/PerAnt/">项目首页</a> ·
   <a href="#下载与安装">下载</a> ·
   <a href="#快速上手">快速上手</a> ·
-  <a href="docs/DEVELOPMENT_STATUS.md">开发状态</a> ·
+  <a href="#界面预览">界面预览</a> ·
+  <a href="https://w1nnnd.github.io/PerAnt/">项目首页</a> ·
   <a href="CONTRIBUTING.md">参与贡献</a>
 </p>
 
 > [!NOTE]
-> PerAnt 处于早期开发预览。当前源码为 **0.0.35+2044**，实现和验证集中在 **Android ARM64**。公开安装包最新为 0.0.14 真机验收包，带完整对应源码的是 0.0.1。下文介绍的部分功能在 0.0.15 及以后加入，需要[从源码构建](#从源码构建-android-apk)。iOS 运行时、长期后台和实体手机验收仍在开发计划中。
+> 公开预览 **0.0.14** 适用于 Android 10 及以上的 ARM64 手机。尝试文档历史、本地模型安装等新功能，可构建当前源码 **0.0.36+2045**。应用界面为简体中文。[从源码构建](#从源码构建-android-apk)
 
 <details>
 <summary><b>目录</b></summary>
@@ -238,7 +237,7 @@ tool/build-apk
 
 ```sh
 adb devices
-adb install -r artifacts/apk/PerAnt-0.0.35-debug-arm64.apk
+adb install -r artifacts/apk/PerAnt-0.0.36-debug-arm64.apk
 ```
 
 开发调试时先执行 `tool/flutterw devices`，再在 `apps/perant` 中运行 `../../tool/flutterw run -d <设备ID>`。设备集成测试按需运行，例如 `../../tool/flutterw test integration_test/native_smoke_test.dart -d <设备ID>`。移动端以原生 APK 和设备或模拟器验证，不以网页预览替代。
@@ -335,8 +334,8 @@ flowchart TD
 
 ## 许可
 
-自研代码使用 **GPL-3.0-only**，见 [LICENSE](LICENSE)。第三方组件保留各自的许可、版权与声明，详见 [Linux 第三方 NOTICE](third_party/linux/NOTICE.md)、[资源来源说明](docs/LINUX_RUNTIME_SOURCES.md)和[本机模型与办公依赖](docs/MODEL_OFFICE_SOURCES.md)。
+PerAnt 自研代码从 0.0.36 起采用 **MIT 许可证**。历史发行版沿用随版本提供的条款。[LICENSE](LICENSE) · [发行材料](docs/PUBLIC_BINARY_RELEASE.md)
 
-**GPL 允许合规的商用、修改和再分发**，它不能阻止他人合规地分支或销售，也不自动授予 PerAnt 品牌的使用权。每个附带对应源码的公开 Release 都把 APK、对应版本的 Linux 源码分卷、构建配方及校验清单放在同一分发渠道，应用源码由同一发布标签提供。第三方源码的收集与闭包审阅见[发行材料](docs/PUBLIC_BINARY_RELEASE.md)。这项审阅不等于独立清洁重建过每个上游二进制，也不承诺跨工具链逐字节重现。
+第三方 Linux 组件、模型和字体保留原有许可、版权声明与对应源码要求。[Linux 第三方声明](third_party/linux/NOTICE.md) · [Linux 资源与来源](docs/LINUX_RUNTIME_SOURCES.md) · [本机模型与办公依赖](docs/MODEL_OFFICE_SOURCES.md)
 
 项目由个人配合 AI 持续开发，当前优先把 Android 上的真实协作链路做可靠。

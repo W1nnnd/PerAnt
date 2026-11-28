@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perant_core/perant_core.dart';
@@ -593,7 +593,7 @@ class _ProviderSettingsState extends State<ProviderSettings> {
                       ? '已连接'
                       : '尚未接入',
                 ),
-                const _Detail('代码许可', 'GPLv3 · GPL-3.0-only'),
+                const _Detail('代码许可', 'MIT'),
                 const SizedBox(height: 16),
                 TextButton(
                   onPressed:

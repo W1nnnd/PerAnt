@@ -124,7 +124,7 @@ APK 查看器连接同一实际桌面；离页或后台关闭显示连接并清�
 
 保留原始版权及许可证，见 [NOTICE](../third_party/linux/NOTICE.md)。新增 Python、bzip2、expat、libffi、ncurses、mpdecimal、SQLite、XZ 和 GCC runtime exception 等文本及固定来源记录已随 APK 打包；见[许可证来源清单](../third_party/linux/licenses/Python-dependency-license-sources.json)。PRoot 源码头允许 GPL-2.0-or-later；静态链接 LGPL-3.0-or-later talloc 的产物按 GPLv3 分发。Alpine 内的 GPL-2.0-only 组件保留其独立许可，作为 rootfs 聚合分发。
 
-桌面包的[许可来源清单](../third_party/linux/licenses/Desktop-package-license-sources.json)保留固定 SPDX 数据版本的 **45 份参考许可文本**、匹配官方文档／运行 APK 提取的 **81 份上游版权/许可文件**、字体原始 OpenType 数据中的 **23 份版权/许可说明**，以及 15 个经固定 SHA512 核验的 Xfce 原始源档和 GdkPixbuf 源档中的 **33 份 COPYING/COPYING.LIB/AUTHORS**；记录原始归档摘要、成员路径与提取来源。兼容库为 **LGPL-2.1-or-later**，原始 COPYING 保留在 `Desktop-source-gdk-pixbuf-2.44.7-COPYING.txt`，自研构建配方与启动脚本为 GPL-3.0-only，不替代该库的 LGPL。参考许可文本不替代各软件自己的版权声明。[desktop-source-recipes.json](../third_party/linux/desktop-source-recipes.json) 固定 **290 个对应 Alpine aports 构建配方**的 commit、路径和 SHA256，来源集合与当前桌面闭包一致，覆盖上游源码 URL、补丁及来源校验值。移除旧桌面归属和 28 个过期下载输入，不继续打包旧组件 APK 或声明。包清单、配方清单、NOTICE、`native-codec.json` 与许可文本均复制到 APK 的 `perant-linux/licenses/`；准备会清理过期副本，离线校验要求文件集合与字节均和仓库原件一致。
+桌面包的[许可来源清单](../third_party/linux/licenses/Desktop-package-license-sources.json)保留固定 SPDX 数据版本的 **45 份参考许可文本**、匹配官方文档／运行 APK 提取的 **81 份上游版权/许可文件**、字体原始 OpenType 数据中的 **23 份版权/许可说明**，以及 15 个经固定 SHA512 核验的 Xfce 原始源档和 GdkPixbuf 源档中的 **33 份 COPYING/COPYING.LIB/AUTHORS**；记录原始归档摘要、成员路径与提取来源。兼容库为 **LGPL-2.1-or-later**，原始 COPYING 保留在 `Desktop-source-gdk-pixbuf-2.44.7-COPYING.txt`，自研构建配方和启动脚本采用 MIT。该库仍按 LGPL-2.1-or-later 分发。参考许可文本不替代各软件自己的版权声明。[desktop-source-recipes.json](../third_party/linux/desktop-source-recipes.json) 固定 **290 个对应 Alpine aports 构建配方**的 commit、路径和 SHA256，来源集合与当前桌面闭包一致，覆盖上游源码 URL、补丁及来源校验值。移除旧桌面归属和 28 个过期下载输入，不继续打包旧组件 APK 或声明。包清单、配方清单、NOTICE、`native-codec.json` 与许可文本均复制到 APK 的 `perant-linux/licenses/`，其中项目 MIT 正文为 `PerAnt-LICENSE.txt`。离线校验要求文件集合与字节均和仓库原件一致。
 
 公开分发 APK 时，在同一 GitHub Release 附上完整对应源码分卷、校验清单和匹配的 PerAnt 源码版本。旧编号 0.9.0 已补齐并校验固定 Alpine 配方目录、源归档、静态依赖和 Rust 依赖，0.0.1 的运行资源未变，沿用同一套输入并重新绑定到新 APK；清单见 [release-sources.lock.json](../third_party/linux/release-sources.lock.json)，打包与重组方法见[公开安装包与对应源码](PUBLIC_BINARY_RELEASE.md)。发布附件是否已上线，以 Release 实际文件为准；本地生成完成不等于已公开。
 
@@ -135,3 +135,5 @@ LibreOffice 保留自己的 MPL-2.0／第三方许可及品牌，PerAnt 不主�
 清单核对和依赖闭包审阅见[技术审阅记录](LINUX_SOURCE_CLOSURE_REVIEW.md)。它验证实际收集的源码和构建声明，未宣称独立重建过每个上游二进制，也不承诺跨工具链逐字节重现。`tool/prepare-linux-runtime --fetch-only` 仍仅准备运行资源；发布源码使用独立的 `tool/package-linux-sources --fetch`，不会修改运行资源、应用代码或用户数据。
 
 PRoot 路径映射不是安全沙箱。本轮受控探测只在应用 supportDir 创建无敏感标记，guest 经 `/proc/<宿主PID>/root<标记路径>` 尝试读取，结果为不可读；标记随后删除。单路径结果不证明宿主数据无法通过其他方式访问，不据此启用模型任意 Shell 自动执行。实体手机、其他 ROM、低配资源、后台/锁屏续跑与更完整的访问边界仍待验证。
+
+0.0.36 修改了固定文字整理脚本的 SPDX 声明。升级时沿用旧安装标识，已安装的脚本仍须命中旧版固定大小与 SHA-256。新安装和打包校验使用当前 MIT 脚本。

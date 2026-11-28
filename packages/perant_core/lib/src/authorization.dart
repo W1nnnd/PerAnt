@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 /// Identifies a particular revision rather than a mutable document name.
 final class SourceVersion {

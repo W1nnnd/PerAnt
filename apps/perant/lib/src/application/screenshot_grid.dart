@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;

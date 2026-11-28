@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 Pod::Spec.new do |s|
   s.name             = 'perant_platform'
@@ -6,7 +6,7 @@ Pod::Spec.new do |s|
   s.summary          = 'PerAnt native platform diagnostics and runtime channel contracts.'
   s.description      = 'Reports actual host capabilities without simulating Linux or inference.'
   s.homepage         = 'https://github.com'
-  s.license          = { :type => 'GPL-3.0-only', :file => '../LICENSE' }
+  s.license          = { :type => 'MIT', :file => '../LICENSE' }
   s.author           = 'PerAnt contributors'
   s.source           = { :path => '.' }
   s.source_files     = 'perant_platform/Sources/perant_platform/**/*.swift'

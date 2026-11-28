@@ -1,30 +1,23 @@
 # PerAnt 项目首页
 
-这里是用于 GitHub Pages 的独立静态项目首页，不是 Flutter 应用的网页版本，也不作为 Android 功能验收。
+这里是 PerAnt 的静态介绍页，通过 GitHub Pages 发布。[项目首页](https://w1nnnd.github.io/PerAnt/)
 
-页面由本机 **OpenDesign 0.27.1** 根据 [DESIGN_BRIEF.md](DESIGN_BRIEF.md) 和正式 App 的真实截图生成，再核对文案、链接与响应式布局。品牌资产来自项目现有小蚁与 App 图标，来源及提示词见 [角色记录](../apps/perant/assets/companion/README.md)和[图标记录](../apps/perant/assets/branding/README.md)。截图副本来自 [Android 截图记录](../docs/images/README.md)。
-
-- 目标地址：<https://w1nnnd.github.io/PerAnt/>
-- 无外部字体、CDN、分析追踪、服务器与构建依赖。
-- 相对资源路径兼容 `/PerAnt/` 子路径。
-- 自研页面源码遵循项目 GPL-3.0-only。
+初版由 OpenDesign 0.27.1 辅助制作。当前版沿用小蚁图标和暖白、鼠尾草绿的配色，并按实际设备截图重新排版。对话和电脑截图来自 0.0.27，文件截图来自 0.0.28。页面使用相对资源路径，无外部字体及构建依赖。[设计说明](DESIGN_BRIEF.md) · [Android 原图记录](../docs/images/README.md) · [MIT 许可证](LICENSE)
 
 ## 本地查看
 
-从仓库根目录执行：
+从仓库根目录执行下面的命令，再打开 `http://127.0.0.1:8765/`。
 
 ```sh
 python3 -m http.server 8765 --directory website --bind 127.0.0.1
 ```
 
-浏览器打开 `http://127.0.0.1:8765/`。这里只检查项目介绍页；App 必须使用 APK 在 Android 设备或模拟器中检查。
-
 ## 发布
 
-页面与应用源码一起提交到 `main` 后，把 `website/` 的已提交树发布到专用 `gh-pages` 分支。GitHub Pages 使用“从分支部署”，来源为 `gh-pages` 的根目录。`.nojekyll` 使页面按静态文件处理，不引入 Jekyll 配置。
+`main` 上的 `website/` 已提交后，将其发布到专用 `gh-pages` 分支。GitHub Pages 从该分支的根目录部署，`.nojekyll` 保留静态文件的目录结构。
 
 ```sh
 git subtree push --prefix website origin gh-pages
 ```
 
-不添加项目 CI 或测试 workflow。GitHub 自身的 Pages 发布任务只用于静态页面托管。更新安装包入口时，先核对 GitHub Release 附件与对应源码实际存在，再更新 `index.html`；不将本地 `artifacts/` 路径写成公开下载地址。
+变更下载入口时核对公开 Release 的 APK、摘要和对应源码材料。更新当前源码版本或截图时同步页面上的对应标注。

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 // Fixed, hand-labelled synthetic paraphrases and their expected evidence.
 const semanticCases = <(String, String)>[
   ("出差回来垫付的钱怎么拿回来", "差旅报销须上传车票和住宿发票，经财务审核后打入工资卡。"),

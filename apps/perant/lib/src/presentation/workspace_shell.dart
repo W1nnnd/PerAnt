@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 import 'dart:async';
 import 'dart:convert';
 
@@ -1130,18 +1130,25 @@ class _WorkspaceShellState extends State<WorkspaceShell>
       case 'about':
         await _sheet<void>(
           title: '关于 PerAnt',
-          child: const Column(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('一个陪你想，也陪你做的个人智能体。'),
-              SizedBox(height: 12),
-              Text(
+              const Text('一个陪你想，也陪你做的个人智能体。'),
+              const SizedBox(height: 12),
+              const Text(
                 'PerAnt 来自 Personal Agent，也藏着一点 Parent 的亲近感。重要决定由你做主，任务进展和操作范围会清楚说明。',
               ),
-              SizedBox(height: 12),
-              Text(
-                '当前为 Android 开发预览版。本地小模型、长期后台、语义检索和 iOS 运行时仍在开发。自研代码采用 GPL-3.0-only。',
+              const SizedBox(height: 12),
+              const Text(
+                '当前为 Android 开发预览版，自研代码采用 MIT 许可。',
                 style: TextStyle(color: PerantColors.muted),
+              ),
+              TextButton(
+                onPressed: () => showLicensePage(
+                  context: context,
+                  applicationName: 'PerAnt',
+                ),
+                child: const Text('开源许可证'),
               ),
             ],
           ),

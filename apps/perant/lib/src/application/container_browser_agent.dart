@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 import 'dart:typed_data';
 
 import '../data/workspace_state.dart' show WorkspaceWrite;

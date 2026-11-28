@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 // Standalone Android probe for the exact core called by production JNI.
 // All fixtures are below one new /data/local/tmp directory, never app data.
 #define _XOPEN_SOURCE 700

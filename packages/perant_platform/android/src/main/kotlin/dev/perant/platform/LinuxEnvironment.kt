@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 package dev.perant.platform
 
@@ -138,7 +138,7 @@ class LinuxEnvironment(context: Context) {
         }
         val path = File(rootfs, "opt/perant/tools/text_to_markdown.py")
         if (!Files.isRegularFile(path.toPath(), NOFOLLOW_LINKS)) throw IOException("Bundled text tool is missing.")
-        path.inputStream().use { verifyDigest(it, specification.sha256, specification.sizeBytes) }
+        verifyInstalledTextTool(path, specification.sha256, specification.sizeBytes)
     }
 
     fun prepareDesktopTool(directory: File) {
@@ -979,6 +979,19 @@ private fun readLimited(input: InputStream, limit: Int): ByteArray {
         output.write(buffer, 0, count)
     }
     return output.toByteArray()
+}
+
+internal fun verifyInstalledTextTool(file: File, sha256: String, sizeBytes: Long) {
+    // The first MIT copy differs from the installed GPL copy only in its SPDX line.
+    val legacyHeader = sha256 == "9c98fafeedc76a48fb35c2d93abe42e9c752ffc0b6b88fb7eeb5e0518df00aca" &&
+        sizeBytes == 4142L && file.length() == 4151L
+    file.inputStream().use {
+        if (legacyHeader) {
+            verifyDigest(it, "d21ea7642d402ebe4b014fa5719c55f3f35eca0fe5ee3964bc473b1cbd87d1ff", 4151L)
+        } else {
+            verifyDigest(it, sha256, sizeBytes)
+        }
+    }
 }
 
 private fun verifyDigest(input: InputStream, expectedSha256: String, expectedSize: Long?) {

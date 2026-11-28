@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 #ifndef PERANT_WORKSPACE_IMPORT_H
 #define PERANT_WORKSPACE_IMPORT_H
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 # Original PerAnt desktop configuration and icons. Native host binds private dirs.
 set -eu
 umask 077
@@ -155,7 +155,7 @@ def icon(name, kind):
     colors = ['"%s c %s",' % (key, value) for key, value in colorset.items()]
     pixels = ['"' + ''.join(row) + '",' for row in image]
     put(icons / (name + '.xpm'), '/* XPM */\n'
-        '/* Original PerAnt icon; GPL-3.0-only */\nstatic char *icon[] = {\n"64 64 %d 1",\n' % len(palette)
+        '/* Original PerAnt icon, MIT */\nstatic char *icon[] = {\n"64 64 %d 1",\n' % len(palette)
         + '\n'.join(colors + pixels).rstrip(',') + '\n};\n')
 
 for name, kind in [('folder', 'folder'), ('utilities-terminal', 'terminal'),
@@ -346,7 +346,7 @@ theme = data / 'themes/PerAnt/xfwm4'
 def frame_xpm(name, pixels, colors):
     rows = ['"%s c %s",' % (key, color) for key, color in colors.items()]
     rows += ['"' + ''.join(row) + '",' for row in pixels]
-    put(theme / (name + '.xpm'), '/* XPM */\n/* PerAnt; GPL-3.0-only */\n'
+    put(theme / (name + '.xpm'), '/* XPM */\n/* PerAnt, MIT */\n'
         'static char *frame[] = {\n"%d %d %d 1",\n' % (len(pixels[0]), len(pixels), len(colors))
         + '\n'.join(rows).rstrip(',') + '\n};\n')
 for state in ('active', 'inactive'):

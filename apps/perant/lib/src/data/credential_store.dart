@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:perant_core/perant_core.dart' show CredentialStore;
 export 'package:perant_core/perant_core.dart' show CredentialStore;

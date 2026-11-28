@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 import 'package:material_ui/material_ui.dart';
 
 import 'application/workspace_controller.dart';

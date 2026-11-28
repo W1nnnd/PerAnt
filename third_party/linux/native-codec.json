@@ -21,7 +21,7 @@
   "builderPlatform": "linux/arm64",
   "builderNetworking": "none",
   "recipe": "third_party/linux/native-codec/build.sh",
-  "recipeSha256": "dd0fe447b78f6d33beaca38a45eb9431c635e5b30acee050777c1ccdad518cba",
+  "recipeSha256": "e5873658360a0f31d6f0609c14c1ed2819c1ed53e043784c85fbee5511ef056c",
   "mesonOptions": [
     "--wrap-mode=nodownload",
     "--buildtype=release",

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 /// Platform-independent models and contracts for the PerAnt workspace.
 library;

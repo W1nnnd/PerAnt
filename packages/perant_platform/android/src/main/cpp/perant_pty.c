@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 // POSIX PTY transport for PerAnt. The child receives only its explicit argv/env
 // and stdio; no Java/Flutter/database descriptors are kept across exec.
 #include <jni.h>

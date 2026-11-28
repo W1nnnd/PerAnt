@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';

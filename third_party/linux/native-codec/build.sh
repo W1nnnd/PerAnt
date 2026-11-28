@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 # PerAnt build recipe. The compiled GdkPixbuf library retains LGPL-2.1-or-later.
 set -eu
 umask 022

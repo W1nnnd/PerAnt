@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 name: perant_platform
 description: Native capability diagnostics and runtime channel contracts for PerAnt.
 version: 0.1.0

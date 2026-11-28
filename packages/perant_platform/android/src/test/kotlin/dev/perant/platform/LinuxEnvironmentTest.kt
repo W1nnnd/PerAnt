@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 package dev.perant.platform
 
@@ -27,6 +27,23 @@ class LinuxEnvironmentTest {
     @Rule
     @JvmField
     val temporary = TemporaryFolder()
+
+    @Test
+    fun installedTextToolAcceptsBothPinnedLicenseHeaders() {
+        val current = Paths.get("src/main/python/text_to_markdown.py").toFile()
+        val legacy = temporary.newFile()
+        val sha256 = "9c98fafeedc76a48fb35c2d93abe42e9c752ffc0b6b88fb7eeb5e0518df00aca"
+        legacy.writeText(current.readText().replaceFirst(
+            "SPDX-License-Identifier: MIT", "SPDX-License-Identifier: GPL-3.0-only",
+        ))
+
+        verifyInstalledTextTool(current, sha256, 4142L)
+        verifyInstalledTextTool(legacy, sha256, 4142L)
+        assertThrows(IOException::class.java) { verifyInstalledTextTool(legacy, "a".repeat(64), 4142L) }
+        val altered = legacy.readBytes().also { it[0] = 0 }
+        legacy.writeBytes(altered)
+        assertThrows(IOException::class.java) { verifyInstalledTextTool(legacy, sha256, 4142L) }
+    }
 
     @Test
     fun bundledAlpineExtractsBusyboxAndPreservesGuestAbsoluteLinks() {
