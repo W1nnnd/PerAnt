@@ -1,5 +1,9 @@
 # README 截图来源
 
+## 0.0.33 确认发送
+
+[Android 授权弹层原图](authorization-android-v033.png)来自 Android API 37 x86_64 模拟器上的普通 APK，使用回环服务和演示草稿。窗口为 320 × 640 dp，系统字体为 1.5 倍，原图为 960 × 1920，SHA-256 为 `af98a0a136ec467fb0964749634b849d9c8d2275eda4dbe350cce65e10d29532`。
+
 ## 0.0.32 浏览器
 
 [Android 浏览器原图](browser-android-v032.png)来自 Android API 37 x86_64 模拟器上的普通 APK。网页由同机验收的回环服务提供，页底显示保存入口和保存后的回执按钮。窗口为 390 × 844 dp，PNG 为 1170 × 2532，SHA-256 为 `f0b79bf308bf17e910385300e586813da387111c2ed122683240a29ac9b3034a`。

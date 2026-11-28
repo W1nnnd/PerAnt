@@ -595,8 +595,9 @@ class _WorkspaceShellState extends State<WorkspaceShell>
       bool? approved;
       try {
         final instruction = GlobalKey<FormFieldState<String>>();
+        const actionPadding = EdgeInsets.all(12);
         approved = await _sheet<bool>(
-          title: handback == null ? '允许本次任务使用云端模型？' : '交回给小蚁',
+          title: handback == null ? '确认发送' : '交回给小蚁',
           child: StatefulBuilder(
             builder: (c, update) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -606,11 +607,50 @@ class _WorkspaceShellState extends State<WorkspaceShell>
                   style: Theme.of(c).textTheme.titleMedium,
                 ),
                 Text(
-                  selected.baseUrl.host,
+                  selected.apiEndpoint.toString(),
                   style: const TextStyle(
                     fontSize: 12,
                     color: PerantColors.muted,
                   ),
+                ),
+                if (handback == null)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('允许小蚁操作电脑'),
+                    subtitle: const Text(
+                      '仅限这次任务',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    value: useContainer,
+                    onChanged: (v) => update(() {
+                      useContainer = v == true;
+                      if (useContainer) remember = false;
+                    }),
+                  ),
+                const SizedBox(height: 10),
+                const Text(
+                  '发送范围',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  useContainer
+                      ? '发送任务指令和本对话的电脑协作记录。运行中还可能发送桌面与网页截图、共享文件内容和工具输出。'
+                      : '发送本条消息和本对话的普通聊天记录。资料和长期记忆另行授权。',
+                ),
+                if (useContainer) ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    '可操作范围',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const Text(
+                    '桌面与浏览器的键鼠和文字输入，以及共享文件读写。结构化 Shell 命令、关闭桌面会单独确认。登录、上传或提交需要你明确授权。请选择支持图像和工具调用的模型。',
+                  ),
+                ],
+                const SizedBox(height: 6),
+                const Text(
+                  'API 调用按你的服务账户计费。',
+                  style: TextStyle(fontSize: 12, color: PerantColors.muted),
                 ),
                 const SizedBox(height: 16),
                 if (handback != null)
@@ -633,7 +673,7 @@ class _WorkspaceShellState extends State<WorkspaceShell>
                   )
                 else ...[
                   const Text(
-                    '将要发送',
+                    '本条消息全文',
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 8),
@@ -643,37 +683,9 @@ class _WorkspaceShellState extends State<WorkspaceShell>
                       color: PerantColors.soft,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Text(
-                      text,
-                      maxLines: 6,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    child: Text(text),
                   ),
                 ],
-                const SizedBox(height: 14),
-                Text(
-                  useContainer
-                      ? '本次允许模型操作 Linux 应用与浏览器的键鼠和文字输入，并浏览和修改共享 /workspace 文件。桌面及网页截图、文件内容、工具输出和容器协作历史会发送到以上服务。通过命令工具发起的 Shell 和关闭桌面会单独请求确认。登录、上传或提交等操作仍需你的明确指示。请选择支持图像和工具调用的模型；API 调用由你的服务账户计费。'
-                      : '将发送这段文字及本次对话保留的普通聊天上下文，不包含电脑协作历史、资料库文件或长期记忆。API 调用由你的服务账户计费。',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: PerantColors.muted,
-                  ),
-                ),
-                if (handback == null)
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('允许模型操作容器电脑'),
-                    subtitle: const Text(
-                      '桌面与浏览器操作、截图及共享文件',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                    value: useContainer,
-                    onChanged: (v) => update(() {
-                      useContainer = v == true;
-                      if (useContainer) remember = false;
-                    }),
-                  ),
                 if (!useContainer)
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
@@ -693,10 +705,12 @@ class _WorkspaceShellState extends State<WorkspaceShell>
           ),
           actions: [
             OutlinedButton(
+              style: OutlinedButton.styleFrom(padding: actionPadding),
               onPressed: () => Navigator.pop(context, false),
               child: Text(handback == null ? '改一改再发' : '留在桌面'),
             ),
             FilledButton(
+              style: FilledButton.styleFrom(padding: actionPadding),
               onPressed: () {
                 if (handback == null || instruction.currentState!.validate()) {
                   Navigator.pop(context, true);
@@ -710,11 +724,13 @@ class _WorkspaceShellState extends State<WorkspaceShell>
         _authorizing = false;
       }
       if (approved != true || !mounted) {
-        if (mounted && handback == null)
+        if (mounted && handback == null) {
           setState(() {
             _containerEnabled = false;
             _containerIntentText = null;
           });
+          if (approved == false) _composerFocus.requestFocus();
+        }
         return;
       }
       if (!identical(selected, controller.profile) ||

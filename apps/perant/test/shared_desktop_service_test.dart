@@ -225,7 +225,10 @@ void main() {
           await tester.tap(find.text('交回小蚁'));
           await tester.pumpAndSettle();
           expect(find.text('测试视觉模型 · test-vision'), findsOneWidget);
-          expect(find.text('example.invalid'), findsOneWidget);
+          expect(
+            find.text('https://example.invalid/v1/chat/completions'),
+            findsOneWidget,
+          );
           final instruction = find.byType(TextFormField);
           String instructionText() =>
               tester.widget<TextFormField>(instruction).controller!.text;

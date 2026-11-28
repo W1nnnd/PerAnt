@@ -166,9 +166,9 @@ void main() {
       await tester.pump();
       await tester.tap(find.byTooltip('发送消息'));
       await tester.pumpAndSettle();
-      expect(find.text('允许本次任务使用云端模型？'), findsOneWidget);
+      expect(find.text('确认发送'), findsOneWidget);
       final computerPermission = find.ancestor(
-        of: find.text('允许模型操作容器电脑'),
+        of: find.text('允许小蚁操作电脑'),
         matching: find.byType(CheckboxListTile),
       );
       expect(computerPermission, findsOneWidget);
@@ -178,11 +178,11 @@ void main() {
       );
       expect(requests, isEmpty);
 
-      await tester.tap(find.text('允许模型操作容器电脑'));
+      await tester.tap(find.text('允许小蚁操作电脑'));
       await tester.pump();
       expect(tester.widget<CheckboxListTile>(computerPermission).value, isTrue);
-      expect(find.textContaining('Linux 应用与浏览器'), findsOneWidget);
-      expect(find.textContaining('桌面及网页截图、文件内容、工具输出'), findsOneWidget);
+      expect(find.textContaining('桌面与浏览器的键鼠'), findsOneWidget);
+      expect(find.textContaining('桌面与网页截图、共享文件内容和工具输出'), findsOneWidget);
       await tester.tap(find.text('授权并发送'));
       await _pumpUntil(
         tester,

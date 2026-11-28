@@ -31,7 +31,7 @@
 </p>
 
 > [!NOTE]
-> PerAnt is an early development preview. The source is at **0.0.32+2041**, and implementation and testing focus on **Android ARM64**. The newest public package is the 0.0.14 real-device acceptance build, and 0.0.1 is the newest one published with complete corresponding source. Some features below arrived in 0.0.15 or later and require [building from source](#build-from-source). The app interface and most project documents are currently in Simplified Chinese.
+> PerAnt is an early development preview. The source is at **0.0.33+2042**, and implementation and testing focus on **Android ARM64**. The newest public package is the 0.0.14 real-device acceptance build, and 0.0.1 is the newest one published with complete corresponding source. Some features below arrived in 0.0.15 or later and require [building from source](#build-from-source). The app interface and most project documents are currently in Simplified Chinese.
 
 <details>
 <summary><b>Table of contents</b></summary>
@@ -136,7 +136,7 @@ Unedited screenshots of the regular APK on an Android emulator. The lists contai
 
 ## Privacy and permissions
 
-- Ordinary chat gets no access to files, screenshots, keyboard or mouse. Each computer task is authorized separately, and the authorization sheet lists the target service, model, endpoint and the data that will be sent.
+- Ordinary chat gets no access to files, screenshots, keyboard or mouse. Each computer task is authorized separately. Before sending, the sheet shows the service, model, complete request URL, data scope and full message. 「改一改再发」 (edit before sending) returns to the draft. [Android authorization screenshot](docs/images/authorization-android-v033.png)
 - Structured shell commands are confirmed one by one. Desktop keyboard and mouse authorization covers typing into GUI terminals. Each task allows at most 12 model requests and 24 tool calls.
 - Web pages, files and screenshots are treated as task data and cannot grant new permissions. Logging in, submitting, sending, paying and similar external actions need your explicit authorization.
 - API keys live in the platform credential store, and profiles keep only a reference. Screenshots are not written to SQLite, and backups never include credentials.
@@ -164,7 +164,7 @@ A normal install needs only the APK. Reassembling and verifying the source volum
 
 Run `tool/check` locally to reproduce the automated checks. Each version's implementation, test counts and device records are in [Development status](docs/DEVELOPMENT_STATUS.md).
 
-**Automated checks.** For 0.0.32, formatting, static analysis and 364 regular tests pass, including README links and version alignment. Browser history, saving and reopening an excerpt also passed in the regular APK on an Android API 37 x86_64 emulator.
+**Automated checks.** For 0.0.33, formatting, static analysis and 364 regular tests pass. The checks include README links, version alignment, chat authorization and desktop handback.
 
 **Real-model testing.**
 
@@ -238,7 +238,7 @@ Install the build on a USB-debugging-enabled device running Android 10 or later:
 
 ```sh
 adb devices
-adb install -r artifacts/apk/PerAnt-0.0.32-debug-arm64.apk
+adb install -r artifacts/apk/PerAnt-0.0.33-debug-arm64.apk
 ```
 
 For development, run `tool/flutterw devices`, then `../../tool/flutterw run -d <device-id>` inside `apps/perant`. Device integration tests run on demand, for example `../../tool/flutterw test integration_test/native_smoke_test.dart -d <device-id>`. Mobile behaviour is verified with the native APK on a device or emulator, never with a web preview.

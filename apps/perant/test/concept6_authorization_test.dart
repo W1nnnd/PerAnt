@@ -15,7 +15,7 @@ import 'package:perant_core/perant_core.dart';
 import 'package:perant_gateway/perant_gateway.dart';
 import 'package:perant_platform/perant_platform.dart';
 
-const _authorizationTitle = '允许本次任务使用云端模型？';
+const _authorizationTitle = '确认发送';
 const _rememberLabel = '这次对话里的聊天，不用每次问我';
 const _revokeLabel = '本次对话的聊天已授权 · 撤销';
 const _containerPrompt = '请在电脑的 /workspace 中创建 hello.py，输出一条问候，再运行并检查结果。';
@@ -227,26 +227,49 @@ Future<void> _rememberFirstChat(WidgetTester tester, _Fixture fixture) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('cancel cloud authorization retains input and sends no HTTP', (
-    tester,
-  ) async {
-    final fixture = await _launch(tester);
-    const text = '先保留这段内容，我还没有决定发送';
-    await _composeAndSend(tester, text);
-    expect(find.text(_authorizationTitle), findsOneWidget);
-    expect(fixture.requests, isEmpty);
-    await tester.tap(find.text('改一改再发'));
-    await tester.pumpAndSettle();
-    expect(find.text(_authorizationTitle), findsNothing);
-    expect(_composerText(tester), text);
-    expect(fixture.requests, isEmpty);
-    expect(fixture.controller.tasks, isEmpty);
-    final stored = await fixture.persistence.load();
-    expect(stored.tasks, isEmpty);
-    expect(stored.messages, isEmpty);
-    expect(fixture.nativeCalls, ['getCapabilities']);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'narrow authorization shows the exact request and keeps the draft',
+    (tester) async {
+      final fixture = await _launch(tester);
+      tester.view.physicalSize = const Size(320, 640);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      final text = List.filled(12, '先保留这段内容，我还没有决定发送。').join('\n');
+      await _composeAndSend(tester, text);
+      expect(find.text(_authorizationTitle), findsOneWidget);
+      expect(
+        find.text('https://example.invalid/v1/chat/completions'),
+        findsOneWidget,
+      );
+      expect(find.text('发送范围'), findsOneWidget);
+      final preview = find.byWidgetPredicate(
+        (widget) => widget is Text && widget.data == text,
+      );
+      expect(tester.widget<Text>(preview).maxLines, isNull);
+      final confirm = find.widgetWithText(FilledButton, '授权并发送');
+      final bounds = tester.getRect(confirm);
+      expect(bounds.bottom, lessThanOrEqualTo(640));
+      expect(bounds.height, greaterThanOrEqualTo(48));
+      await tester.ensureVisible(find.text(_rememberLabel));
+      await tester.pumpAndSettle();
+      expect(tester.getBottomLeft(preview).dy, lessThan(bounds.top));
+      expect(tester.getRect(confirm), bounds);
+      expect(fixture.requests, isEmpty);
+      await tester.tap(find.text('改一改再发'));
+      await tester.pumpAndSettle();
+      expect(find.text(_authorizationTitle), findsNothing);
+      expect(_composerText(tester), text);
+      expect(tester.widget<TextField>(_composer).focusNode!.hasFocus, isTrue);
+      expect(fixture.requests, isEmpty);
+      expect(fixture.controller.tasks, isEmpty);
+      final stored = await fixture.persistence.load();
+      expect(stored.tasks, isEmpty);
+      expect(stored.messages, isEmpty);
+      expect(fixture.nativeCalls, ['getCapabilities']);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'remembered ordinary chat reuses only this profile and conversation',
@@ -367,11 +390,11 @@ void main() {
     expect(find.text(_authorizationTitle), findsOneWidget);
     expect(find.text(_rememberLabel), findsNothing);
     final permission = find.ancestor(
-      of: find.text('允许模型操作容器电脑'),
+      of: find.text('允许小蚁操作电脑'),
       matching: find.byType(CheckboxListTile),
     );
     expect(tester.widget<CheckboxListTile>(permission).value, isTrue);
-    expect(find.textContaining('桌面及网页截图、文件内容、工具输出'), findsOneWidget);
+    expect(find.textContaining('桌面与网页截图、共享文件内容和工具输出'), findsOneWidget);
     expect(fixture.requests, hasLength(1));
     expect(fixture.nativeCalls, ['getCapabilities']);
     expect(fixture.controller.containerActions, isEmpty);
@@ -431,7 +454,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(_authorizationTitle), findsOneWidget);
       final permission = find.ancestor(
-        of: find.text('允许模型操作容器电脑'),
+        of: find.text('允许小蚁操作电脑'),
         matching: find.byType(CheckboxListTile),
       );
       expect(tester.widget<CheckboxListTile>(permission).value, isTrue);
@@ -488,7 +511,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.text(_authorizationTitle), findsOneWidget);
       final permission = find.ancestor(
-        of: find.text('允许模型操作容器电脑'),
+        of: find.text('允许小蚁操作电脑'),
         matching: find.byType(CheckboxListTile),
       );
       expect(tester.widget<CheckboxListTile>(permission).value, isTrue);
