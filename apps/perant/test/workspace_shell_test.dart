@@ -14,6 +14,7 @@ import 'package:perant/src/perant_app.dart';
 import 'package:perant/src/presentation/desktop_screen.dart';
 import 'package:perant_core/perant_core.dart';
 import 'package:perant_gateway/perant_gateway.dart';
+import 'package:perant_platform/perant_platform.dart' show PlatformCapabilities;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -272,6 +273,45 @@ void main() {
       await tester.tap(find.text('聊一会儿'));
       await tester.pumpAndSettle();
       expect(find.text('换个角度想想'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'file tabs keep local search with its library and preserve the query',
+    (tester) async {
+      final controller = await launch(tester, const Size(320, 640));
+      controller.capabilities = PlatformCapabilities.unsupported(
+        platform: 'test',
+        reason: 'Linux unavailable',
+      );
+      await controller.createDocument(title: '读书笔记', markdown: '访谈记录在这里。');
+      await controller.createDocument(title: '周报', markdown: '本周工作已完成。');
+      await tester.tap(find.byTooltip('文件'));
+      await tester.pumpAndSettle();
+      final search = find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField && widget.decoration?.hintText == '搜索文件名称或正文',
+      );
+      await tester.enterText(search, '访谈');
+      await tester.pumpAndSettle();
+      expect(find.text('1 条搜索结果'), findsOneWidget);
+      expect(find.text('读书笔记'), findsOneWidget);
+      await tester.tap(find.text('电脑工作区'));
+      await tester.pumpAndSettle();
+      expect(search, findsNothing);
+      expect(find.text('新建'), findsNothing);
+      expect(find.text('打开工作文件').hitTestable(), findsOneWidget);
+      expect(find.text('查看 Linux 桌面'), findsNothing);
+      await tester.tap(find.text('文档资料'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(search).controller!.text, '访谈');
+      expect(find.text('1 条搜索结果'), findsOneWidget);
+      await tester.tap(find.byTooltip('清除搜索'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 份本机文档'), findsOneWidget);
+      expect(find.text('新建').hitTestable(), findsOneWidget);
+      expect(find.text('导入').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

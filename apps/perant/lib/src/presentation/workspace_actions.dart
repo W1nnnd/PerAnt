@@ -3,10 +3,25 @@ import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
 
+final workspaceTabStyle = SegmentedButton.styleFrom(
+  selectedBackgroundColor: PerantColors.accentDark,
+  selectedForegroundColor: Colors.white,
+  foregroundColor: PerantColors.muted,
+  backgroundColor: PerantColors.surface,
+  side: const BorderSide(color: PerantColors.line),
+  minimumSize: const Size(0, 46),
+  padding: const EdgeInsets.symmetric(horizontal: 14),
+);
+
 class WorkspaceActionList extends StatelessWidget {
-  const WorkspaceActionList({super.key, required this.children});
+  const WorkspaceActionList({
+    super.key,
+    required this.children,
+    this.dividerIndent = 68,
+  });
 
   final List<Widget> children;
+  final double dividerIndent;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -20,9 +35,9 @@ class WorkspaceActionList extends StatelessWidget {
       children: [
         for (var i = 0; i < children.length; i++) ...[
           if (i > 0)
-            const Divider(
+            Divider(
               height: 1,
-              indent: 68,
+              indent: dividerIndent,
               endIndent: 16,
               color: PerantColors.line,
             ),

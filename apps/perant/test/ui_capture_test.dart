@@ -45,6 +45,11 @@ void main() {
     (name: 'offline-widget-wide-single-column', size: const Size(1440, 960)),
     (name: 'offline-widget-computer', size: const Size(390, 844)),
     (name: 'offline-widget-computer-unavailable', size: const Size(390, 844)),
+    (name: 'offline-widget-file-library', size: const Size(390, 844)),
+    (
+      name: 'offline-widget-file-workspace-unavailable',
+      size: const Size(390, 844),
+    ),
   ]) {
     testWidgets('offline render ${capture.name}', (tester) async {
       tester.view.physicalSize = capture.size;
@@ -83,6 +88,14 @@ void main() {
       );
       await controller.initialize();
       addTearDown(controller.dispose);
+      if (capture.name.endsWith('-file-library')) {
+        await controller.createDocument(title: '周五的团队周报', markdown: '下周一起复盘。');
+        await controller.createDocument(title: '读书笔记', markdown: '值得继续追问的问题。');
+        await controller.createDocument(
+          title: '访谈提纲',
+          markdown: '讨论资料查找与日常记录。',
+        );
+      }
       final boundaryKey = GlobalKey();
       await tester.pumpWidget(PerantApp(controller: controller));
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
@@ -115,6 +128,16 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('nav-1')));
         await tester.pumpAndSettle();
         expect(find.text('我们的工作区'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+      if (capture.name.contains('-file-')) {
+        await tester.tap(find.byKey(const ValueKey('nav-2')));
+        await tester.pumpAndSettle();
+        if (capture.name.endsWith('-unavailable')) {
+          await tester.tap(find.text('电脑工作区'));
+          await tester.pumpAndSettle();
+        }
+        expect(find.text('我的文件'), findsOneWidget);
         expect(tester.takeException(), isNull);
       }
 

@@ -1665,15 +1665,7 @@ class _WorkspaceShellState extends State<WorkspaceShell>
                       showSelectedIcon: false,
                       onSelectionChanged: (values) =>
                           setState(() => _doing = values.single),
-                      style: SegmentedButton.styleFrom(
-                        selectedBackgroundColor: PerantColors.accentDark,
-                        selectedForegroundColor: Colors.white,
-                        foregroundColor: PerantColors.muted,
-                        backgroundColor: PerantColors.surface,
-                        side: const BorderSide(color: PerantColors.line),
-                        minimumSize: const Size(0, 46),
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                      ),
+                      style: workspaceTabStyle,
                     ),
                   ),
                 ),
@@ -2406,148 +2398,154 @@ class _WorkspaceShellState extends State<WorkspaceShell>
   Widget _documents() {
     final query = _search.text.trim();
     final documents = controller.documents;
+    final library = _filesTab == 0;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  '我的文件',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: _mutationBusy ? null : () => _newDocument(),
-                icon: const Icon(Icons.add, size: 17),
-                label: const Text('新建'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            '每次协作的成果，都有迹可循。',
-            style: TextStyle(color: PerantColors.muted, fontSize: 13),
-          ),
-          const SizedBox(height: 18),
-          TextField(
-            controller: _search,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search, size: 20),
-              hintText: '搜索文件名称或正文',
-              contentPadding: EdgeInsets.symmetric(vertical: 12),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              for (var i = 0; i < 2; i++)
-                Semantics(
-                  selected: _filesTab == i,
-                  button: true,
-                  child: InkWell(
-                    onTap: () => setState(() => _filesTab = i),
-                    child: Container(
-                      height: 44,
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(
-                            color: _filesTab == i
-                                ? PerantColors.accent
-                                : Colors.transparent,
-                            width: 1.5,
-                          ),
-                        ),
-                      ),
-                      child: Text(
-                        i == 0 ? '文档资料' : '电脑工作区',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: _filesTab == i
-                              ? PerantColors.accent
-                              : PerantColors.muted,
-                          fontWeight: _filesTab == i
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const Divider(height: 1),
-          const SizedBox(height: 14),
-          if (_filesTab == 1) ...[
-            const Text(
-              'Linux 的 /workspace 与文档资料分别存储。网页文字保存在电脑工作区，未自动导入这里。',
-              style: TextStyle(fontSize: 13, color: PerantColors.muted),
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: _showContainer,
-              icon: const Icon(Icons.folder_open_outlined),
-              label: const Text('打开工作文件'),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: _showDesktop,
-              child: const Text('桌面运行中？在电脑的文件管理器查看'),
-            ),
-          ] else ...[
-            Row(
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Row(
               children: [
                 Expanded(
                   child: Text(
-                    '${documents.length} 份本机文档',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: PerantColors.muted,
-                    ),
+                    '我的文件',
+                    style: Theme.of(context).textTheme.headlineLarge,
                   ),
                 ),
-                TextButton(
-                  onPressed: _mutationBusy ? null : _importDocument,
-                  child: const Text('导入'),
-                ),
-                if (controller.documents.isNotEmpty)
-                  TextButton(
-                    onPressed: _mutationBusy ? null : _meeting,
-                    child: const Text('整理纪要'),
+                if (library)
+                  PopupMenuButton<String>(
+                    tooltip: '资料备份与诊断',
+                    enabled: !_mutationBusy,
+                    onSelected: _portableFiles,
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(value: 'ask', child: Text('引用本机资料提问')),
+                      PopupMenuItem(value: 'semantic', child: Text('离线语义检索')),
+                      PopupMenuItem(value: 'memories', child: Text('长期记忆')),
+                      PopupMenuItem(
+                        value: 'backup',
+                        child: Text('备份资料、对话与任务记录'),
+                      ),
+                      PopupMenuItem(
+                        value: 'restore',
+                        child: Text('从备份恢复整个工作区'),
+                      ),
+                      PopupMenuItem(
+                        value: 'diagnostics',
+                        child: Text('导出诊断统计（无正文）'),
+                      ),
+                    ],
                   ),
-                PopupMenuButton<String>(
-                  tooltip: '资料备份与诊断',
-                  enabled: !_mutationBusy,
-                  onSelected: _portableFiles,
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'ask', child: Text('引用本机资料提问')),
-                    PopupMenuItem(value: 'semantic', child: Text('离线语义检索')),
-                    PopupMenuItem(value: 'memories', child: Text('长期记忆')),
-                    PopupMenuItem(value: 'backup', child: Text('备份资料、对话与任务记录')),
-                    PopupMenuItem(value: 'restore', child: Text('从备份恢复整个工作区')),
-                    PopupMenuItem(
-                      value: 'diagnostics',
-                      child: Text('导出诊断统计（无正文）'),
-                    ),
-                  ],
-                ),
               ],
             ),
-            if (query.isNotEmpty && controller.persistence is SemanticControl)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FilterChip(
-                  label: const Text('包含语义匹配'),
-                  selected: _semanticSearch,
-                  onSelected: (v) => setState(() => _semanticSearch = v),
+          ),
+          const SizedBox(height: 14),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 0, label: Text('文档资料')),
+                ButtonSegment(value: 1, label: Text('电脑工作区')),
+              ],
+              selected: {_filesTab},
+              showSelectedIcon: false,
+              onSelectionChanged: (values) =>
+                  setState(() => _filesTab = values.single),
+              style: workspaceTabStyle,
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (!library)
+            WorkspaceActionList(
+              children: [
+                WorkspaceAction(
+                  icon: Icons.folder_open_outlined,
+                  title: '打开工作文件',
+                  detail: '/workspace · 网页摘录与任务文件',
+                  tint: PerantColors.peach,
+                  onTap: _showContainer,
                 ),
+                if (controller.capabilities?.linux.available != false)
+                  WorkspaceAction(
+                    icon: Icons.desktop_windows_outlined,
+                    title: '查看 Linux 桌面',
+                    detail: '在桌面应用中打开工作文件',
+                    onTap: _showDesktop,
+                  ),
+              ],
+            )
+          else ...[
+            TextField(
+              controller: _search,
+              onChanged: (_) => setState(() {}),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search, size: 20),
+                hintText: '搜索文件名称或正文',
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                suffixIcon: _search.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: '清除搜索',
+                        icon: const Icon(Icons.close_rounded, size: 19),
+                        onPressed: () => setState(_search.clear),
+                      ),
               ),
-            if (query.isNotEmpty)
+            ),
+            const SizedBox(height: 12),
+            if (query.isEmpty) ...[
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  FilledButton.icon(
+                    onPressed: _mutationBusy ? null : () => _newDocument(),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('新建'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _mutationBusy ? null : _importDocument,
+                    icon: const Icon(Icons.file_upload_outlined, size: 18),
+                    label: const Text('导入'),
+                  ),
+                  if (documents.isNotEmpty)
+                    TextButton.icon(
+                      onPressed: _mutationBusy ? null : _meeting,
+                      icon: const Icon(Icons.notes_rounded, size: 18),
+                      label: const Text('整理纪要'),
+                    ),
+                ],
+              ),
+              if (documents.isEmpty)
+                const _EmptyState(
+                  icon: Icons.description_outlined,
+                  title: '还没有资料',
+                  body: '支持导入 TXT、Markdown、DOCX 和 PDF。',
+                )
+              else ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
+                  child: Text(
+                    '${documents.length} 份本机文档',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                WorkspaceActionList(
+                  children: documents.map(_documentTile).toList(),
+                ),
+              ],
+            ] else ...[
+              if (controller.persistence is SemanticControl)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilterChip(
+                    label: const Text('包含语义匹配'),
+                    selected: _semanticSearch,
+                    onSelected: (value) =>
+                        setState(() => _semanticSearch = value),
+                  ),
+                ),
               _LibraryResults(
                 key: ValueKey((
                   query,
@@ -2577,15 +2575,8 @@ class _WorkspaceShellState extends State<WorkspaceShell>
                     ),
                   );
                 },
-              )
-            else if (documents.isEmpty)
-              _EmptyState(
-                icon: Icons.description_outlined,
-                title: query.isEmpty ? '还没有资料' : '没有找到匹配的文档',
-                body: query.isEmpty ? '新建一份文档，或把对话中的灵感收好。' : '试试另一个关键词。',
-              )
-            else
-              ...documents.map(_documentTile),
+              ),
+            ],
           ],
         ],
       ),
@@ -2593,7 +2584,9 @@ class _WorkspaceShellState extends State<WorkspaceShell>
   }
 
   Widget _documentTile(MarkdownDocument document) => ListTile(
-    contentPadding: const EdgeInsets.symmetric(vertical: 4),
+    contentPadding: const EdgeInsets.only(left: 16, right: 4),
+    minTileHeight: 68,
+    horizontalTitleGap: 14,
     leading: Container(
       width: 42,
       height: 46,
@@ -2603,7 +2596,12 @@ class _WorkspaceShellState extends State<WorkspaceShell>
       ),
       child: const Icon(Icons.description_outlined, color: PerantColors.accent),
     ),
-    title: Text(document.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+    title: Text(
+      document.title,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.titleMedium,
+    ),
     subtitle: Text(
       'Markdown · v${document.revision} · ${document.isConfirmed ? '已确认' : '草稿'}',
       style: const TextStyle(fontSize: 12),
@@ -2813,19 +2811,33 @@ class _LibraryResultsState extends State<_LibraryResults> {
             title: '没有找到匹配的文档',
             body: '试试另一个关键词。',
           );
+        final hits = snapshot.data!;
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final hit in snapshot.data!)
-              ListTile(
-                title: Text(hit.title),
-                subtitle: Text(
-                  '修订 ${hit.revision} · ${hit.excerpt}',
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => widget.onOpen(hit),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 4, 2, 8),
+              child: Text(
+                '${hits.length} 条搜索结果',
+                style: Theme.of(context).textTheme.bodySmall,
               ),
+            ),
+            WorkspaceActionList(
+              dividerIndent: 16,
+              children: [
+                for (final hit in hits)
+                  ListTile(
+                    title: Text(hit.title),
+                    subtitle: Text(
+                      '修订 ${hit.revision} · ${hit.excerpt}',
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => widget.onOpen(hit),
+                  ),
+              ],
+            ),
           ],
         );
       },
