@@ -63,7 +63,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('文件'));
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('资料备份与诊断'));
+        await tester.tap(find.byTooltip('资料工具'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('引用本机资料提问'));
         await tester.pumpAndSettle();

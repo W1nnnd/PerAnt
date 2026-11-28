@@ -30,7 +30,7 @@
 </p>
 
 > [!NOTE]
-> 公开预览 **0.0.14** 适用于 Android 10 及以上的 ARM64 手机。尝试对话引用、本地模型安装等新功能，可构建当前源码 **0.0.37+2046**。应用界面为简体中文。[从源码构建](#从源码构建-android-apk)
+> 公开预览 **0.0.14** 适用于 Android 10 及以上的 ARM64 手机。构建当前源码 **0.0.38+2047** 可体验备份核对、对话引用和本地模型。应用界面为简体中文。[从源码构建](#从源码构建-android-apk)
 
 <details>
 <summary><b>目录</b></summary>
@@ -120,9 +120,9 @@ Flutter 负责共享界面与业务逻辑，原生组件连接 Linux、图形桌
 ### 文件、资料与记忆
 
 - 「文件 → 文档资料」可以新建或导入 TXT、Markdown、DOCX 和文字 PDF。编辑时可直接切换预览并从底部保存。确认版本后，底栏可导出 PDF。历史版本、差异和离线 Word 导出在「文档操作」菜单中。[Android 编辑器原图](docs/images/document-editor-android-v034.png)
-- 中文关键词检索基于 SQLite FTS4，点命中片段会打开对应修订并选中原文。可选的离线语义检索使用约 24.1 MB 的 BGE 中文模型，在「文件 → 资料备份与诊断 → 离线语义检索」下载或导入。
-- 「资料备份与诊断 → 长期记忆」可查看、修改和删除本机提取的偏好，也可暂停自动提取。
-- 工作区备份包含文档及历史、对话、任务、偏好和记忆，不包含凭据。
+- 中文关键词检索基于 SQLite FTS4，点命中片段会打开对应修订并选中原文。可选的离线语义检索使用约 24.1 MB 的 BGE 中文模型，在「文件 → 资料工具 → 离线语义检索」下载或导入。
+- 「资料工具 → 长期记忆」可查看、修改和删除本机提取的偏好，也可暂停自动提取。
+- 在「文件 → 资料工具」选择「备份工作区」，把文档及历史、对话、任务、偏好和记忆保存为 JSON。「从备份恢复」会先展示文件名和各项数量，确认后才替换本机记录。恢复后请重新配置模型并授权。[Android 备份核对原图](docs/images/backup-review-android-v038.png)
 - 「电脑工作区」提供共享文件浏览、UTF-8 编辑、SHA256 冲突检测和 Markdown 预览。
 
 ### 本地模型与内容产出
@@ -237,7 +237,7 @@ tool/build-apk
 
 ```sh
 adb devices
-adb install -r artifacts/apk/PerAnt-0.0.37-debug-arm64.apk
+adb install -r artifacts/apk/PerAnt-0.0.38-debug-arm64.apk
 ```
 
 开发调试时先执行 `tool/flutterw devices`，再在 `apps/perant` 中运行 `../../tool/flutterw run -d <设备ID>`。设备集成测试按需运行，例如 `../../tool/flutterw test integration_test/native_smoke_test.dart -d <设备ID>`。移动端以原生 APK 和设备或模拟器验证，不以网页预览替代。

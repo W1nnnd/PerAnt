@@ -327,27 +327,8 @@ class _WorkspaceShellState extends State<WorkspaceShell>
           await file.readAsBytes(),
         );
         if (!mounted) return;
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (c) => AlertDialog(
-            title: const Text('用备份替换本机工作区？'),
-            content: Text(
-              '备份含 ${incoming.documents.length} 份文档及其历史、${incoming.messages.length} 条消息、${incoming.tasks.length} 项任务及 ${incoming.memories.records.length} 条记忆。本机现有资料、对话、任务记录与偏好将被替换。恢复后需要重新配置模型与授权。',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(c, false),
-                child: const Text('取消'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(c, true),
-                child: const Text('替换并恢复'),
-              ),
-            ],
-          ),
-        );
-        if (ok != true || !mounted) return;
-        await controller.restoreWorkspace(incoming);
+        final restored = await _reviewBackup(file.name, incoming);
+        if (restored != true || !mounted) return;
         _chatGrantProfile = null;
         _chatGrantConversation = null;
         _containerEnabled = false;
@@ -376,6 +357,143 @@ class _WorkspaceShellState extends State<WorkspaceShell>
     } catch (_) {
       _toast('操作失败，请检查文件格式、位置和可用空间。');
     }
+  }
+
+  Future<bool?> _reviewBackup(String fileName, WorkspaceState backup) {
+    final revisions = backup.documents.fold(0, (n, d) => n + d.history.length);
+    final contents = [
+      ('文档', '${backup.documents.length} 份 · $revisions 个历史版本'),
+      (
+        '对话',
+        '${backup.conversations.length} 段 · ${backup.messages.length} 条消息',
+      ),
+      ('任务', '${backup.tasks.length} 项'),
+      ('记忆', '${backup.memories.records.length} 条'),
+    ];
+    var restoring = false;
+    String? failure;
+    return showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialog) => StatefulBuilder(
+        builder: (context, refresh) {
+          final type = Theme.of(context).textTheme;
+          return PopScope(
+            canPop: !restoring,
+            child: AlertDialog(
+              backgroundColor: PerantColors.paper,
+              insetPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 16,
+              ),
+              titlePadding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+              contentPadding: const EdgeInsets.fromLTRB(18, 6, 18, 10),
+              actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              scrollable: true,
+              title: const Text('核对工作区备份'),
+              content: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: PerantColors.soft,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.archive_outlined,
+                            color: PerantColors.accent,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(fileName, style: type.titleMedium),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  WorkspaceActionList(
+                    dividerIndent: 12,
+                    children: [
+                      for (final (label, value) in contents)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(label, style: type.titleMedium),
+                              ),
+                              Expanded(
+                                flex: 2,
+                                child: Text(value, textAlign: TextAlign.end),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    '恢复会替换本机资料、对话、任务和偏好。恢复后请重新配置模型并授权。',
+                    style: TextStyle(color: PerantColors.warning),
+                  ),
+                ],
+              ),
+              actions: [
+                if (failure case final message?)
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      message,
+                      style: const TextStyle(color: PerantColors.warning),
+                    ),
+                  ),
+                TextButton(
+                  onPressed: restoring
+                      ? null
+                      : () => Navigator.pop(dialog, false),
+                  child: const Text('取消'),
+                ),
+                FilledButton(
+                  onPressed: restoring
+                      ? null
+                      : () async {
+                          refresh(() {
+                            restoring = true;
+                            failure = null;
+                          });
+                          try {
+                            await controller.restoreWorkspace(backup);
+                            if (dialog.mounted) Navigator.pop(dialog, true);
+                          } catch (e) {
+                            if (dialog.mounted) {
+                              refresh(() {
+                                restoring = false;
+                                failure = e is StateError
+                                    ? e.message.toString()
+                                    : '恢复失败，请检查可用空间后重试。';
+                              });
+                            }
+                          }
+                        },
+                  child: Semantics(
+                    liveRegion: restoring,
+                    child: Text(restoring ? '正在恢复…' : '替换并恢复'),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
 
   Future<void> _meeting() async {
@@ -2508,21 +2626,15 @@ class _WorkspaceShellState extends State<WorkspaceShell>
                 ),
                 if (library)
                   PopupMenuButton<String>(
-                    tooltip: '资料备份与诊断',
+                    tooltip: '资料工具',
                     enabled: !_mutationBusy,
                     onSelected: _portableFiles,
                     itemBuilder: (_) => const [
                       PopupMenuItem(value: 'ask', child: Text('引用本机资料提问')),
                       PopupMenuItem(value: 'semantic', child: Text('离线语义检索')),
                       PopupMenuItem(value: 'memories', child: Text('长期记忆')),
-                      PopupMenuItem(
-                        value: 'backup',
-                        child: Text('备份资料、对话与任务记录'),
-                      ),
-                      PopupMenuItem(
-                        value: 'restore',
-                        child: Text('从备份恢复整个工作区'),
-                      ),
+                      PopupMenuItem(value: 'backup', child: Text('备份工作区')),
+                      PopupMenuItem(value: 'restore', child: Text('从备份恢复')),
                       PopupMenuItem(
                         value: 'diagnostics',
                         child: Text('导出诊断统计（无正文）'),

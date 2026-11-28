@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -9,12 +10,26 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perant/src/application/workspace_controller.dart';
 import 'package:perant/src/data/credential_store.dart';
+import 'package:perant/src/data/portable_documents.dart';
 import 'package:perant/src/data/workspace_state.dart';
 import 'package:perant/src/perant_app.dart';
 import 'package:perant/src/presentation/desktop_screen.dart';
 import 'package:perant_core/perant_core.dart';
 import 'package:perant_gateway/perant_gateway.dart';
 import 'package:perant_platform/perant_platform.dart' show PlatformCapabilities;
+
+final class _BackupSelector extends FileSelectorPlatform {
+  _BackupSelector(this.file);
+
+  final XFile file;
+
+  @override
+  Future<XFile?> openFile({
+    List<XTypeGroup>? acceptedTypeGroups,
+    String? initialDirectory,
+    String? confirmButtonText,
+  }) async => file;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -740,7 +755,7 @@ void main() {
       );
       await tester.tap(find.byTooltip('文件'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('资料备份与诊断'));
+      await tester.tap(find.byTooltip('资料工具'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('引用本机资料提问'));
       await tester.pumpAndSettle();
@@ -802,6 +817,67 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('引用的原文已不可用。'), findsOneWidget);
       expect(requests, hasLength(1));
+    },
+  );
+
+  testWidgets(
+    'backup review stays usable at large text and changes data only on confirmation',
+    (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final controller = await launch(tester, const Size(320, 560));
+      await controller.createDocument(title: '本机原文', markdown: '尚未替换');
+      final time = DateTime.utc(2026, 3, 1);
+      final archived = MarkdownDocument(
+        id: 'from-backup',
+        title: '备份原文',
+        markdown: '恢复前的旧版本',
+        updatedAt: time,
+      ).edit('恢复后的可见版本', at: time.add(const Duration(days: 1)));
+      const name = 'perant-workspace-2026-03-01.json';
+      final originalSelector = FileSelectorPlatform.instance;
+      addTearDown(() => FileSelectorPlatform.instance = originalSelector);
+      FileSelectorPlatform.instance = _BackupSelector(
+        XFile.fromData(
+          backupWorkspace(WorkspaceState(documents: [archived])),
+          path: name,
+        ),
+      );
+      await tester.tap(find.byTooltip('文件'));
+      await tester.pumpAndSettle();
+
+      Future<void> openReview() async {
+        await tester.tap(find.byTooltip('资料工具'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('从备份恢复'));
+        for (var i = 0; i < 40 && find.text(name).evaluate().isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 30));
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)),
+          );
+        }
+        await tester.pumpAndSettle();
+        expect(find.text(name), findsOneWidget);
+        expect(find.text('1 份 · 1 个历史版本'), findsOneWidget);
+        expect(find.text('替换并恢复').hitTestable(), findsOneWidget);
+        expect(controller.documents.single.title, '本机原文');
+      }
+
+      await openReview();
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(
+        (await controller.persistence.load()).documents.single.title,
+        '本机原文',
+      );
+      await openReview();
+      await tester.tap(find.text('替换并恢复'));
+      await tester.pumpAndSettle();
+      expect(find.text('工作区已恢复。'), findsOneWidget);
+      final restored = (await controller.persistence.load()).documents.single;
+      expect(restored.markdown, '恢复后的可见版本');
+      expect(restored.history.single.markdown, '恢复前的旧版本');
+      expect(tester.takeException(), isNull);
     },
   );
 

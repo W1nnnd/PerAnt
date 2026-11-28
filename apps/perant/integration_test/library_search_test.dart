@@ -57,7 +57,7 @@ void main() {
         expect(editor.selection.textInside(editor.text), '收款');
         await tester.tap(find.byTooltip('返回'));
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('资料备份与诊断'));
+        await tester.tap(find.byTooltip('资料工具'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('长期记忆'));
         await tester.pumpAndSettle();
