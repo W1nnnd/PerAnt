@@ -1,5 +1,9 @@
 # README 截图来源
 
+## 0.0.32 浏览器
+
+[Android 浏览器原图](browser-android-v032.png)来自 Android API 37 x86_64 模拟器上的普通 APK。网页由同机验收的回环服务提供，页底显示保存入口和保存后的回执按钮。窗口为 390 × 844 dp，PNG 为 1170 × 2532，SHA-256 为 `f0b79bf308bf17e910385300e586813da387111c2ed122683240a29ac9b3034a`。
+
 ## 0.0.31 模型设置
 
 [Android 模型设置原图](model-settings-android-v031.png)来自 Android API 37 x86_64 模拟器上的普通 APK，使用预置的演示配置，画面未显示凭据。窗口为 390 × 844 dp，PNG 为 1170 × 2532，SHA-256 为 `9f4fdd95dcb3482d139201f28d430fcd10bf29455ed4ba288264318163038c51`。

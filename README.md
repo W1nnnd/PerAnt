@@ -31,7 +31,7 @@
 </p>
 
 > [!NOTE]
-> PerAnt is an early development preview. The source is at **0.0.31+2040**, and implementation and testing focus on **Android ARM64**. The newest public package is the 0.0.14 real-device acceptance build, and 0.0.1 is the newest one published with complete corresponding source. Some features below arrived in 0.0.15 or later and require [building from source](#build-from-source). The app interface and most project documents are currently in Simplified Chinese.
+> PerAnt is an early development preview. The source is at **0.0.32+2041**, and implementation and testing focus on **Android ARM64**. The newest public package is the 0.0.14 real-device acceptance build, and 0.0.1 is the newest one published with complete corresponding source. Some features below arrived in 0.0.15 or later and require [building from source](#build-from-source). The app interface and most project documents are currently in Simplified Chinese.
 
 <details>
 <summary><b>Table of contents</b></summary>
@@ -62,7 +62,7 @@ Flutter provides the shared interface and business logic, and native components 
 
 ## Quick start
 
-1. Install the [public Android preview](#download-and-install) on an Android 10 or newer ARM64 phone, or [build 0.0.31 from source](#build-from-source).
+1. Install the [public Android preview](#download-and-install) on an Android 10 or newer ARM64 phone, or [build the current source](#build-from-source).
 2. Choose a model service and enter its API key during setup. If you skip setup, open 「模型与偏好设置」 (model and preference settings) from the chat menu when you are ready.
 3. Send a short message such as `Reply with OK` to confirm you receive a reply. For a computer task, write what you want done, tap 「用电脑做这件事」 (use the computer for this), then review and confirm the authorization.
 
@@ -113,7 +113,7 @@ Unedited screenshots of the regular APK on an Android emulator. The lists contai
 
 ### Native browser and web excerpts
 
-- Built on the native Android WebView, with an address bar, history navigation and touch interaction. When the network is down or certificate validation fails, the page shows the reason and 「重试」 (retry) reloads the original URL.
+- Built on the native Android WebView. The address uses a full row, and the bottom toolbar groups back, forward, 「保存网页文字」 (save page text) and the last save receipt. When the network is down or certificate validation fails, 「重试」 (retry) reloads the original URL. [Android browser screenshot](docs/images/browser-android-v032.png)
 - 「保存网页文字」 (save page text) and the model tool `browser_save_page` write the body text, source, save time and truncation note to a new Markdown file, within a 256 KiB budget. Saving never overwrites an existing file and never stops a running desktop.
 - Open excerpts by page title from 「电脑 → 工作文件」 (Computer → Work files), which checks whether the content still matches what was saved. After saving from a running Linux desktop, 「返回桌面并定位」 (back to desktop and locate) selects the file in Thunar so you can edit it in Mousepad.
 - In 「任务记录」 (task history), 「阅读网页摘录」 (read web excerpt) opens the excerpt offline, with an edit mode when needed. If a save is interrupted, you can verify what was written from Xiaoyi's task or from Work files.
@@ -164,7 +164,7 @@ A normal install needs only the APK. Reassembling and verifying the source volum
 
 Run `tool/check` locally to reproduce the automated checks. Each version's implementation, test counts and device records are in [Development status](docs/DEVELOPMENT_STATUS.md).
 
-**Automated checks.** For 0.0.31, formatting, static analysis and 364 regular tests pass, including README links and version alignment. The model settings flow also passed on an API 37 x86_64 emulator against a local test endpoint.
+**Automated checks.** For 0.0.32, formatting, static analysis and 364 regular tests pass, including README links and version alignment. Browser history, saving and reopening an excerpt also passed in the regular APK on an Android API 37 x86_64 emulator.
 
 **Real-model testing.**
 
@@ -238,7 +238,7 @@ Install the build on a USB-debugging-enabled device running Android 10 or later:
 
 ```sh
 adb devices
-adb install -r artifacts/apk/PerAnt-0.0.31-debug-arm64.apk
+adb install -r artifacts/apk/PerAnt-0.0.32-debug-arm64.apk
 ```
 
 For development, run `tool/flutterw devices`, then `../../tool/flutterw run -d <device-id>` inside `apps/perant`. Device integration tests run on demand, for example `../../tool/flutterw test integration_test/native_smoke_test.dart -d <device-id>`. Mobile behaviour is verified with the native APK on a device or emulator, never with a web preview.

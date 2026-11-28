@@ -2,7 +2,7 @@
 name: perant
 description: A local-first personal agent workspace for Android and iPhone.
 publish_to: none
-version: 0.0.31+2040
+version: 0.0.32+2041
 resolution: workspace
 environment:
   sdk: '>=3.14.0 <4.0.0'

@@ -35,9 +35,7 @@ class _ComputerBrowserScreenState extends State<ComputerBrowserScreen>
   BrowserSavedPage? _savedPage;
   String? _error;
 
-  // Rows shown above the page are frozen while a save is running. Adding or
-  // removing one resizes the web view, and the native reader treats a resize
-  // as a changed page and rejects the save that is in progress.
+  // A resize changes the page revision while the native reader is saving.
   String? _heldError;
   bool _heldSavedRow = false;
   ComputerBrowserService get browser => widget.controller.browser;
@@ -327,86 +325,95 @@ class _ComputerBrowserScreenState extends State<ComputerBrowserScreen>
                 child: const Text('接管'),
               ),
             IconButton(
-              key: const ValueKey('computer-browser-save-page'),
-              tooltip: '保存网页文字',
-              onPressed:
-                  _manual &&
-                      _foreground &&
-                      state != null &&
-                      !state.loading &&
-                      state.error.isEmpty &&
-                      state.url != 'about:blank'
-                  ? _savePage
-                  : null,
-              icon: const Icon(Icons.note_add_outlined),
-            ),
-            IconButton(
               tooltip: '关闭浏览器',
               onPressed: _manual ? _closeBrowser : null,
               icon: const Icon(Icons.close),
             ),
           ],
         ),
+        bottomNavigationBar: DecoratedBox(
+          decoration: const BoxDecoration(
+            color: PerantColors.paper,
+            border: Border(top: BorderSide(color: PerantColors.line)),
+          ),
+          child: SafeArea(
+            top: false,
+            minimum: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: '后退',
+                  icon: const Icon(Icons.chevron_left),
+                  onPressed: _manual && state?.canGoBack == true
+                      ? () => _run(browser.back)
+                      : null,
+                ),
+                IconButton(
+                  tooltip: '前进',
+                  icon: const Icon(Icons.chevron_right),
+                  onPressed: _manual && state?.canGoForward == true
+                      ? () => _run(browser.forward)
+                      : null,
+                ),
+                Expanded(
+                  child: FilledButton.tonal(
+                    key: const ValueKey('computer-browser-save-page'),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    onPressed:
+                        _manual &&
+                            _foreground &&
+                            state != null &&
+                            !state.loading &&
+                            state.error.isEmpty &&
+                            state.url != 'about:blank'
+                        ? _savePage
+                        : null,
+                    child: const Text('保存网页文字'),
+                  ),
+                ),
+                if (_saving ? _heldSavedRow : _savedPage != null)
+                  IconButton(
+                    tooltip: '查看保存结果',
+                    onPressed: _saving || _savedPage == null
+                        ? null
+                        : () => _showSavedPage(_savedPage!),
+                    icon: const Icon(Icons.description_outlined),
+                  ),
+              ],
+            ),
+          ),
+        ),
         body: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: '后退',
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: _manual && state?.canGoBack == true
-                        ? () => _run(browser.back)
-                        : null,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: TextField(
+                key: const ValueKey('computer-browser-address'),
+                controller: _address,
+                focusNode: _addressFocus,
+                enabled: _manual,
+                keyboardType: TextInputType.url,
+                textInputAction: TextInputAction.go,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: InputDecoration(
+                  hintText: '输入网址',
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
                   ),
-                  IconButton(
-                    tooltip: '前进',
-                    icon: const Icon(Icons.arrow_forward),
-                    onPressed: _manual && state?.canGoForward == true
-                        ? () => _run(browser.forward)
-                        : null,
-                  ),
-                  Expanded(
-                    child: TextField(
-                      key: const ValueKey('computer-browser-address'),
-                      controller: _address,
-                      focusNode: _addressFocus,
-                      enabled: _manual,
-                      keyboardType: TextInputType.url,
-                      textInputAction: TextInputAction.go,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      decoration: const InputDecoration(
-                        hintText: '输入网址',
-                        isDense: true,
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 12,
-                        ),
-                      ),
-                      onSubmitted: (_) => _navigate(),
-                    ),
-                  ),
-                  IconButton(
+                  suffixIcon: IconButton(
                     tooltip: '打开网址',
                     onPressed: _manual ? _navigate : null,
-                    icon: const Icon(Icons.arrow_upward),
+                    icon: const Icon(Icons.arrow_forward_rounded),
                   ),
-                ],
+                ),
+                onSubmitted: (_) => _navigate(),
               ),
             ),
-            if (_saving ? _heldSavedRow : _savedPage != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: TextButton.icon(
-                  onPressed: _saving || _savedPage == null
-                      ? null
-                      : () => _showSavedPage(_savedPage!),
-                  icon: const Icon(Icons.description_outlined, size: 18),
-                  label: const Text('查看保存结果'),
-                ),
-              ),
             if (error != null && pageError == null)
               Padding(
                 padding: const EdgeInsets.all(8),

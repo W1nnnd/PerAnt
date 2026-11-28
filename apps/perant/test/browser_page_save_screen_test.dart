@@ -17,6 +17,8 @@ void main() {
   const browser = MethodChannel('dev.perant/browser');
   const runtime = MethodChannel('dev.perant/runtime');
   const savedPath = '/workspace/web-12345678-1234-1234-1234-123456789abc.md';
+  final save = find.byKey(const ValueKey('computer-browser-save-page'));
+  final savedResult = find.byTooltip('查看保存结果');
   var saves = 0;
   var readBusy = false;
   final reads = <String>[];
@@ -131,8 +133,7 @@ void main() {
       await tester.pump();
       expect(find.text('测试网页'), findsNothing);
       expect(find.text('网页证书验证失败，已停止加载。'), findsOneWidget);
-      final save = find.byKey(const ValueKey('computer-browser-save-page'));
-      expect(tester.widget<IconButton>(save).onPressed, isNull);
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
       await tester.enterText(find.byType(TextField), 'https://draft.invalid/');
       await tester.tap(find.text('重试'));
       await tester.pumpAndSettle();
@@ -181,7 +182,7 @@ void main() {
       );
       await tester.tap(find.text('打开测试浏览器'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('保存网页文字'));
+      await tester.tap(save);
       await tester.pumpAndSettle();
       await tester.tap(find.text('返回桌面并定位'));
       await tester.pumpAndSettle();
@@ -205,7 +206,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('保存网页文字'));
+      await tester.tap(save);
       await tester.pumpAndSettle();
       readBusy = true;
       await tester.tap(find.text('打开工作文件'));
@@ -213,7 +214,7 @@ void main() {
       expect(find.text('请先结束终端。'), findsOneWidget);
       expect(controller.manualTerminalActive, isFalse);
       readBusy = false;
-      await tester.tap(find.text('查看保存结果'));
+      await tester.tap(savedResult);
       await tester.pumpAndSettle();
       await tester.tap(find.text('打开工作文件'));
       await tester.pumpAndSettle();
@@ -229,10 +230,10 @@ void main() {
     },
   );
   for (final width in [320.0, 390.0, 1024.0]) {
-    testWidgets('save page receipt and truncation notice fit width $width', (
+    testWidgets('browser controls and save receipt fit width $width', (
       tester,
     ) async {
-      tester.view.physicalSize = Size(width, 800);
+      tester.view.physicalSize = Size(width, 640);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -244,11 +245,21 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: perantTheme(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
           home: ComputerBrowserScreen(controller: controller),
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('保存网页文字'));
+      final address = find.byKey(const ValueKey('computer-browser-address'));
+      expect(tester.getSize(address).width, width - 24);
+      expect(tester.getSize(save).height, greaterThanOrEqualTo(48));
+      expect(tester.getTopLeft(save).dy, greaterThan(540));
+      expect(find.text('保存网页文字'), findsOneWidget);
+      await tester.tap(save);
       await tester.pumpAndSettle();
       expect(saves, 1);
       expect(find.text('已保存网页文字'), findsOneWidget);
@@ -257,13 +268,11 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.tap(find.text('完成'));
       await tester.pumpAndSettle();
-      expect(find.text('查看保存结果'), findsOneWidget);
+      expect(tester.getSize(savedResult).height, greaterThanOrEqualTo(48));
+      expect(tester.getBottomRight(savedResult).dx, lessThanOrEqualTo(width));
       controller.browser.takeModelControl();
       await tester.pump();
-      final button = tester.widget<IconButton>(
-        find.byKey(const ValueKey('computer-browser-save-page')),
-      );
-      expect(button.onPressed, isNull);
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
       await tester.pumpWidget(const SizedBox());
       controller.dispose();
       await tester.pump();
