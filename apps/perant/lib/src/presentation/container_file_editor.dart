@@ -19,17 +19,23 @@ class ContainerFileEditor extends StatefulWidget {
     this.file,
     this.initialContent = '',
     this.writeMatchedAtOpen,
+    this.initialPreview = false,
+    this.title,
   });
   final WorkspaceController controller;
   final String path;
   final LinuxTextFile? file;
   final String initialContent;
   final bool? writeMatchedAtOpen;
+  final bool initialPreview;
+  final String? title;
 
   static Future<ContainerFileEditor> openExisting(
     WorkspaceController controller,
     String path, {
     String? expectedSha256,
+    bool initialPreview = false,
+    String? title,
   }) async {
     final lease = controller.acquireManualTerminal();
     try {
@@ -41,6 +47,8 @@ class ContainerFileEditor extends StatefulWidget {
         writeMatchedAtOpen: expectedSha256 == null
             ? null
             : file.sha256 == expectedSha256,
+        initialPreview: initialPreview,
+        title: title,
       );
     } finally {
       controller.releaseManualTerminal(lease);
@@ -55,7 +63,7 @@ class _ContainerFileEditorState extends State<ContainerFileEditor> {
   late final TextEditingController _text;
   LinuxTextFile? _saved;
   bool _saving = false;
-  bool _preview = false;
+  late bool _preview;
   bool _allowPop = false;
   String? _error;
   bool get _dirty => _saved == null || _text.text != _saved!.content;
@@ -68,6 +76,7 @@ class _ContainerFileEditorState extends State<ContainerFileEditor> {
   @override
   void initState() {
     super.initState();
+    _preview = widget.initialPreview;
     _saved = widget.file;
     _text = TextEditingController(
       text: _saved?.content ?? widget.initialContent,
@@ -241,7 +250,7 @@ class _ContainerFileEditorState extends State<ContainerFileEditor> {
             icon: const Icon(Icons.arrow_back),
           ),
           title: Text(
-            widget.path.split('/').last,
+            widget.title ?? widget.path.split('/').last,
             overflow: TextOverflow.ellipsis,
           ),
           actions: [

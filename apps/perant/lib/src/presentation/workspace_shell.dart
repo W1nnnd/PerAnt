@@ -25,6 +25,7 @@ import 'document_editor.dart';
 import 'memory_screen.dart';
 import 'companion_avatar.dart';
 import 'computer_workspace_page.dart';
+import 'container_actions.dart';
 import 'container_screen.dart';
 import 'desktop_screen.dart';
 import 'computer_browser_screen.dart';
@@ -1385,7 +1386,7 @@ class _WorkspaceShellState extends State<WorkspaceShell>
             ),
           ],
         ),
-        _ => _tasks(_taskPageTitles()),
+        _ => _tasks(),
       };
       return PopScope(
         canPop: _section == 0 && !_quickOpen,
@@ -2230,6 +2231,85 @@ class _WorkspaceShellState extends State<WorkspaceShell>
     }
   }
 
+  Widget _taskPanel(List<Widget> children) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: PerantColors.surface,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: PerantColors.line),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
+  );
+
+  Widget _taskStatus(TaskStatus status, {String? label}) {
+    final (icon, color, tint) = switch (status) {
+      TaskStatus.completed => (
+        Icons.check_circle_outline,
+        PerantColors.accentDark,
+        PerantColors.soft,
+      ),
+      TaskStatus.failed => (
+        Icons.error_outline,
+        PerantColors.warning,
+        PerantColors.peach,
+      ),
+      TaskStatus.interrupted => (
+        Icons.pause_circle_outline,
+        PerantColors.warning,
+        PerantColors.peach,
+      ),
+      TaskStatus.awaitingAuthorization => (
+        Icons.verified_user_outlined,
+        PerantColors.warning,
+        PerantColors.peach,
+      ),
+      TaskStatus.cancelled => (
+        Icons.cancel_outlined,
+        PerantColors.muted,
+        PerantColors.paper,
+      ),
+      _ => (Icons.schedule_rounded, PerantColors.accentDark, PerantColors.soft),
+    };
+    return Chip(
+      avatar: Icon(icon, color: color, size: 16),
+      label: Text(label ?? status.label),
+      labelStyle: TextStyle(
+        color: color,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+      ),
+      backgroundColor: tint,
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
+      visualDensity: VisualDensity.compact,
+    );
+  }
+
+  Widget _taskActions(String taskId, RecordedPage? page) => Wrap(
+    spacing: 8,
+    runSpacing: 4,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      if (page != null)
+        FilledButton.icon(
+          onPressed: _mutationBusy || controller.isTesting
+              ? null
+              : () =>
+                    openRecordedPage(context, controller, page, preview: true),
+          icon: const Icon(Icons.description_outlined, size: 18),
+          label: const Text('阅读网页摘录'),
+        ),
+      TextButton.icon(
+        onPressed: () => _showContainer(taskId: taskId),
+        icon: const Icon(Icons.history_rounded, size: 18),
+        label: const Text('查看任务操作'),
+      ),
+    ],
+  );
+
   Widget _taskCard(TaskRecord task) {
     final actions = controller.containerActions.where(
       (a) => a.taskId == task.id,
@@ -2237,125 +2317,89 @@ class _WorkspaceShellState extends State<WorkspaceShell>
     final saved = actions.map((a) => a.savedBrowserPage).nonNulls.firstOrNull;
     final waiting =
         _pendingCommand != null && controller.isContainerTaskRunning;
-    final done = task.status == TaskStatus.completed;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: PerantColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: PerantColors.line),
+    return _taskPanel([
+      Align(
+        alignment: Alignment.centerLeft,
+        child: _taskStatus(
+          waiting ? TaskStatus.awaitingAuthorization : task.status,
+          label: waiting ? '等你确认' : null,
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+      Text(
+        saved?.title ?? task.title,
+        style: Theme.of(context).textTheme.titleMedium,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      const SizedBox(height: 8),
+      if (task.steps.length > 3)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            '最近 3 步 · 共 ${task.steps.length} 步',
+            style: const TextStyle(fontSize: 11, color: PerantColors.muted),
+          ),
+        ),
+      for (final step in task.steps.skip(
+        task.steps.length > 3 ? task.steps.length - 3 : 0,
+      ))
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: waiting ? PerantColors.peach : PerantColors.soft,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  waiting
-                      ? Icons.terminal
-                      : done
-                      ? Icons.check_rounded
-                      : Icons.task_alt,
-                  size: 20,
-                  color: waiting ? PerantColors.warning : PerantColors.accent,
-                ),
+              Icon(
+                switch (step.status) {
+                  TaskStepStatus.succeeded => Icons.check_circle_outline,
+                  TaskStepStatus.failed => Icons.error_outline,
+                  TaskStepStatus.uncertain => Icons.help_outline,
+                  TaskStepStatus.running => Icons.radio_button_checked,
+                  TaskStepStatus.pending => Icons.radio_button_unchecked,
+                },
+                size: 17,
+                color: switch (step.status) {
+                  TaskStepStatus.succeeded => PerantColors.accent,
+                  TaskStepStatus.failed ||
+                  TaskStepStatus.uncertain => PerantColors.warning,
+                  _ => PerantColors.muted,
+                },
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  saved?.title ?? task.title,
+                  step.title.replaceFirst(RegExp(r'\s*·\s*画面\s+.*$'), ''),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                waiting ? '等你确认' : task.status.label,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: waiting ? PerantColors.warning : PerantColors.accent,
+                  style: const TextStyle(fontSize: 13),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          if (task.steps.length > 3)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                '最近 3 步 · 共 ${task.steps.length} 步',
-                style: const TextStyle(fontSize: 11, color: PerantColors.muted),
-              ),
-            ),
-          for (final step in task.steps.skip(
-            task.steps.length > 3 ? task.steps.length - 3 : 0,
-          ))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                children: [
-                  Icon(
-                    step.status == TaskStepStatus.succeeded
-                        ? Icons.check_circle_outline
-                        : step.status == TaskStepStatus.running
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_unchecked,
-                    size: 17,
-                    color: step.status == TaskStepStatus.succeeded
-                        ? PerantColors.accent
-                        : PerantColors.muted,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      step.title.replaceFirst(RegExp(r'\s*·\s*画面\s+.*$'), ''),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          if (task.statusDetail != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                task.statusDetail!,
-                style: const TextStyle(fontSize: 12, color: PerantColors.muted),
-              ),
-            ),
-          if (waiting)
-            FilledButton.icon(
-              onPressed: _showCommandSheet,
-              icon: const Icon(Icons.terminal, size: 18),
-              label: const Text('查看并确认命令'),
-            ),
-          if (controller.isSending)
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: controller.canCancelActiveTask ? _stopTask : null,
-                icon: const Icon(Icons.stop_rounded, size: 16),
-                label: const Text('停止任务'),
-              ),
-            ),
-          if (actions.isNotEmpty)
-            TextButton(
-              onPressed: () => _showContainer(taskId: task.id),
-              child: const Text('查看操作记录与工作文件'),
-            ),
-        ],
-      ),
-    );
+        ),
+      if (task.statusDetail != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            task.statusDetail!,
+            style: const TextStyle(fontSize: 12, color: PerantColors.muted),
+          ),
+        ),
+      if (waiting)
+        FilledButton.icon(
+          onPressed: _showCommandSheet,
+          icon: const Icon(Icons.terminal, size: 18),
+          label: const Text('查看并确认命令'),
+        ),
+      if (controller.isSending)
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: controller.canCancelActiveTask ? _stopTask : null,
+            icon: const Icon(Icons.stop_rounded, size: 16),
+            label: const Text('停止任务'),
+          ),
+        ),
+      if (actions.isNotEmpty) _taskActions(task.id, saved),
+    ]);
   }
 
   Widget _taskDock() {
@@ -2655,106 +2699,70 @@ class _WorkspaceShellState extends State<WorkspaceShell>
     ),
   );
 
-  Map<String, String?> _taskPageTitles() {
-    final titles = <String, String?>{};
+  Widget _tasks() {
+    final tasks = controller.tasks;
+    final pages = <String, RecordedPage?>{};
     for (final action in controller.state.containerActions) {
       final page = action.savedBrowserPage;
-      titles[action.taskId] = page == null ? titles[action.taskId] : page.title;
+      if (page != null) {
+        pages[action.taskId] = page;
+      } else {
+        pages.putIfAbsent(action.taskId, () => null);
+      }
     }
-    return titles;
-  }
-
-  Widget _tasks(Map<String, String?> actionTasks) => SingleChildScrollView(
-    padding: const EdgeInsets.all(24),
-    child: Align(
-      alignment: Alignment.topLeft,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 900),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('任务记录', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 12),
-            const Text(
-              '查看请求状态与中断原因。中断的请求不会自动重新发送。',
-              style: TextStyle(color: PerantColors.muted),
+    return ListView.separated(
+      key: const ValueKey('task-history'),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+      itemCount: tasks.isEmpty ? 2 : tasks.length + 1,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final theme = Theme.of(context).textTheme;
+        if (index == 0) return Text('任务记录', style: theme.headlineLarge);
+        if (tasks.isEmpty)
+          return const _EmptyState(
+            icon: Icons.checklist_rounded,
+            title: '还没有任务记录',
+            body: '从对话发起任务后，可在这里查看进度与结果。',
+          );
+        final task = tasks[index - 1];
+        final page = pages[task.id];
+        return _taskPanel([
+          Wrap(
+            spacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _taskStatus(task.status),
+              Text(_time(task.createdAt), style: theme.bodySmall),
+            ],
+          ),
+          Text(
+            page?.title ?? task.title,
+            style: theme.titleMedium,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (page?.title case final title? when title != task.title)
+            Text(
+              task.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.bodySmall,
             ),
-            const SizedBox(height: 32),
-            if (controller.tasks.isEmpty)
-              const _EmptyState(
-                icon: Icons.checklist_rounded,
-                title: '还没有任务记录',
-                body: '从对话发起请求或本地整理任务，进度和结果会记录在这里。',
-              )
-            else
-              ...controller.tasks.map(
-                (task) => Container(
-                  margin: const EdgeInsets.only(bottom: 16),
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: PerantColors.soft,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              actionTasks[task.id] ?? task.title,
-                              style: Theme.of(context).textTheme.titleMedium,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            task.status.label,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: PerantColors.accent,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (actionTasks[task.id] != null)
-                        Text(
-                          task.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      if (task.statusDetail != null) ...[
-                        const SizedBox(height: 12),
-                        Text(task.statusDetail!),
-                        for (final s in task.steps.where(
-                          (s) =>
-                              s.id == 'cloud-response' &&
-                              s.resultSummary != null,
-                        ))
-                          SelectableText(s.resultSummary!),
-                      ],
-                      const SizedBox(height: 10),
-                      if (actionTasks.containsKey(task.id))
-                        TextButton.icon(
-                          onPressed: () => _showContainer(taskId: task.id),
-                          icon: const Icon(Icons.history_rounded),
-                          label: const Text('查看任务操作'),
-                        ),
-                      Text(
-                        _time(task.createdAt),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+          if (task.statusDetail case final detail?) ...[
+            const SizedBox(height: 6),
+            Text(detail, style: theme.bodyMedium),
+            for (final step in task.steps)
+              if (step.id == 'cloud-response' && step.resultSummary != null)
+                SelectableText(step.resultSummary!),
           ],
-        ),
-      ),
-    ),
-  );
+          if (pages.containsKey(task.id)) ...[
+            const SizedBox(height: 8),
+            _taskActions(task.id, page),
+          ],
+        ]);
+      },
+    );
+  }
 }
 
 class _LibraryResults extends StatefulWidget {

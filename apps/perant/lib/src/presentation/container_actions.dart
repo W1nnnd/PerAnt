@@ -20,6 +20,45 @@ String containerActionStatusLabel(ContainerActionStatus status) =>
       ContainerActionStatus.cancelled => '已取消',
     };
 
+typedef RecordedPage = ({WorkspaceWrite file, String? title});
+
+Future<void> openRecordedPage(
+  BuildContext context,
+  WorkspaceController controller,
+  RecordedPage page, {
+  bool preview = false,
+}) => _showWorkspaceEditor(
+  context,
+  () => ContainerFileEditor.openExisting(
+    controller,
+    page.file.path,
+    expectedSha256: page.file.sha256,
+    initialPreview: preview,
+    title: preview ? page.title : null,
+  ),
+);
+
+Future<void> _showWorkspaceEditor(
+  BuildContext context,
+  Future<ContainerFileEditor> Function() load,
+) async {
+  try {
+    final editor = await load();
+    if (!context.mounted) return;
+    await Navigator.of(context)
+        .push<void>(MaterialPageRoute(builder: (_) => editor));
+  } catch (error) {
+    if (!context.mounted) return;
+    final message = switch (error) {
+      RuntimeBridgeException(:final message) => message,
+      StateError(:final message) => message.toString(),
+      _ => '暂时无法打开工作文件，请稍后重试。',
+    };
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
 class ContainerActions extends StatelessWidget {
   const ContainerActions({
     super.key,
@@ -29,42 +68,16 @@ class ContainerActions extends StatelessWidget {
   final List<ContainerAction> actions;
   final WorkspaceController controller;
 
-  Future<void> _openFile(
-    BuildContext context,
-    ContainerAction action,
-    WorkspaceWrite? page,
-  ) async {
-    try {
-      final ContainerFileEditor editor;
-      if (page != null) {
-        editor = await ContainerFileEditor.openExisting(
-          controller,
-          page.path,
-          expectedSha256: page.sha256,
-        );
-      } else {
+  Future<void> _checkWrite(BuildContext context, ContainerAction action) =>
+      _showWorkspaceEditor(context, () async {
         final file = await controller.checkWorkspaceWrite(action.id);
-        editor = ContainerFileEditor(
+        return ContainerFileEditor(
           controller: controller,
           path: file.path,
           file: file,
           writeMatchedAtOpen: file.sha256 == action.expectedWrite!.sha256,
         );
-      }
-      if (!context.mounted) return;
-      await Navigator.of(context)
-          .push<void>(MaterialPageRoute(builder: (_) => editor));
-    } catch (error) {
-      if (!context.mounted) return;
-      final message = switch (error) {
-        RuntimeBridgeException(:final message) => message,
-        StateError(:final message) => message.toString(),
-        _ => '暂时无法打开工作文件，请稍后重试。',
-      };
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
-    }
-  }
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +144,9 @@ class ContainerActions extends StatelessWidget {
                   onPressed:
                       controller.manualTerminalActive || controller.isSending
                       ? null
-                      : () => _openFile(context, action, page?.file),
+                      : page == null
+                      ? () => _checkWrite(context, action)
+                      : () => openRecordedPage(context, controller, page),
                   icon: Icon(
                     page == null
                         ? Icons.find_in_page_outlined

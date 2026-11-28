@@ -131,26 +131,37 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('task history identifies each task by its last saved page', (
+  testWidgets('task history reads the latest saved page for the tapped task', (
     tester,
   ) async {
     final c = await launch(tester, const Size(320, 900));
     final now = DateTime.utc(2026);
     const heading = '打开同一个站点';
+    const latestPath = '/workspace/web-12345678-1234-4321-8765-123456789abc.md';
     for (final id in ['article', 'form']) {
       c.state.tasks.add(
         TaskRecord(
           id: id,
           title: heading,
           createdAt: now,
-          status: TaskStatus.completed,
+          status: id == 'article'
+              ? TaskStatus.interrupted
+              : TaskStatus.completed,
         ),
       );
     }
-    for (final (id, title) in [
-      ('article', '首次保存'),
-      ('form', '表单说明'),
-      ('article', '会议资料'),
+    for (final (id, title, path) in [
+      (
+        'article',
+        '首次保存',
+        '/workspace/web-11111111-1234-4321-8765-123456789abc.md',
+      ),
+      (
+        'form',
+        '表单说明',
+        '/workspace/web-22222222-1234-4321-8765-123456789abc.md',
+      ),
+      ('article', '会议资料', latestPath),
     ]) {
       c.state.containerActions.add(
         ContainerAction(
@@ -164,7 +175,7 @@ void main() {
           updatedAt: now,
           output: jsonEncode({
             'ok': true,
-            'path': '/workspace/web-12345678-1234-4321-8765-123456789abc.md',
+            'path': path,
             'sha256': 'a' * 64,
             'title': title,
           }),
@@ -177,7 +188,32 @@ void main() {
     expect(find.text('首次保存'), findsNothing);
     expect(find.text(heading), findsNWidgets(2));
     expect(find.text('查看任务操作'), findsNWidgets(2));
+    expect(find.text('阅读网页摘录'), findsNWidgets(2));
+    expect(find.text('已中断'), findsOneWidget);
     expect(runtimeCalls, isNot(contains('readLinuxFile')));
+
+    final reads = <String>[];
+    const edited = '# 最新会议记录';
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('dev.perant/runtime'), (
+          call,
+        ) async {
+          expect(call.method, 'readLinuxFile');
+          final path = (call.arguments as Map)['path'] as String;
+          reads.add(path);
+          return {
+            'path': path,
+            'content': edited,
+            'sha256': 'b' * 64,
+            'sizeBytes': utf8.encode(edited).length,
+          };
+        });
+    await tester.tap(find.text('阅读网页摘录').last);
+    await tester.pumpAndSettle();
+    expect(reads, [latestPath]);
+    expect(find.byTooltip('编辑文件'), findsOneWidget);
+    expect(find.text('最新会议记录', findRichText: true), findsOneWidget);
+    expect(find.text('打开时，文件内容与这一步的预期不同。'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

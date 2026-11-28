@@ -1,5 +1,9 @@
 # README 截图来源
 
+## 0.0.29 任务记录
+
+[Android 任务记录原图](tasks-android-v029.png)来自 API 37 x86_64 模拟器上的 0.0.29 普通 APK。画面尺寸为 390 × 844 dp，PNG 原始尺寸为 1170 × 2532。列表数据来自本机测试网页。PNG 的 SHA-256 为 `7eb2a2a5f9c4f52b77539ef567040fa3c9ef4d2c8f99c9f4a33b2b2fe7c0f40c`。
+
 ## 0.0.28 文件资料
 
 [Android 文件页原图](files-android-v028.png)来自 API 37 x86_64 模拟器上的普通 APK，逻辑尺寸 390 × 844，原始尺寸 1170 × 2532。两份资料分别通过应用内的「新建」和系统文件选择器的「导入」产生。PNG 的 SHA-256 为 `aa4f549156fc91a1b53493bb1d1a8096b2c4f38fac153e63dafecbbc3cb6fef2`。
