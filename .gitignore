@@ -50,6 +50,11 @@ artifacts/
 packages/perant_platform/android/src/main/assets/perant-linux/
 packages/perant_platform/android/src/main/jniLibs/**/*.so
 
-# AOCI agent host integration (machine-bound; do not commit)
-.codex/config.toml
-.codex/config.toml.backup.*
+# Local agent configuration and repository indexes
+/.agents/
+/.codex/
+/.mcp.json
+/AGENTS.md
+/.aoci/
+/aoci.txt
+/aoci.*.txt

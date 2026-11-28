@@ -21,7 +21,7 @@
     243,
     255
   ],
-  "creativeGeneration": "Built-in image_gen; see PROMPTS.json",
+  "creativeGeneration": "Built-in image_gen, model undisclosed",
   "exportOperations": "trim transparent margins, scale uniformly, pad, flatten on one solid color; no character redraw",
   "androidAdaptive": {
     "canvasPixels": 432,
@@ -63,16 +63,6 @@
       "mode": "RGB",
       "bytes": 662545,
       "sha256": "de76f9028d5b9fcf97146bca4087b7e55e1d2fc55d357ecea0250325b95f4144"
-    },
-    {
-      "path": "assets/branding/perant-launcher-preview-64.png",
-      "size": [
-        64,
-        64
-      ],
-      "mode": "RGB",
-      "bytes": 4347,
-      "sha256": "150f1da076dba1b010081b976e9dbadc604c9551dfc4b017a3ed8f061312d0c1"
     },
     {
       "path": "android/app/src/main/res/mipmap-mdpi/ic_launcher.png",
@@ -273,16 +263,6 @@
       "mode": "RGB",
       "bytes": 662545,
       "sha256": "de76f9028d5b9fcf97146bca4087b7e55e1d2fc55d357ecea0250325b95f4144"
-    },
-    {
-      "path": "assets/branding/perant-launcher-adaptive-circle-preview.png",
-      "size": [
-        192,
-        192
-      ],
-      "mode": "RGBA",
-      "bytes": 27056,
-      "sha256": "bc5429d5c1540afaabea7e1b672913b27260d8a89c9415f8d380bd3e10c35574"
     }
   ]
 }

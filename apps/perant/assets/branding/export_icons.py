@@ -75,9 +75,6 @@ def main():
     icon_path = HERE / 'perant-launcher-icon-1024.png'
     opaque.save(icon_path, optimize=True)
     outputs.append(icon_path)
-    preview_path = HERE / 'perant-launcher-preview-64.png'
-    opaque.resize((64, 64), Image.Resampling.LANCZOS).save(preview_path)
-    outputs.append(preview_path)
 
     for density, side in [('mdpi', 48), ('hdpi', 72), ('xhdpi', 96),
                           ('xxhdpi', 144), ('xxxhdpi', 192)]:
@@ -97,19 +94,6 @@ def main():
             outputs.append(path)
             exported.add(name)
 
-    # A platform-mask preview, not a launcher source. Android masks the central
-    # 72dp viewport out of the 108dp foreground canvas.
-    adaptive = Image.new('RGBA', (432, 432), BACKGROUND)
-    adaptive.alpha_composite(foreground)
-    adaptive = adaptive.crop((72, 72, 360, 360)).resize((192, 192), Image.Resampling.LANCZOS)
-    from PIL import ImageDraw
-    mask = Image.new('L', adaptive.size, 0)
-    ImageDraw.Draw(mask).ellipse((0, 0, 191, 191), fill=255)
-    adaptive.putalpha(mask)
-    adaptive_path = HERE / 'perant-launcher-adaptive-circle-preview.png'
-    adaptive.save(adaptive_path, optimize=True)
-    outputs.append(adaptive_path)
-
     alpha = foreground.getchannel('A')
     furthest = max(math.hypot(x + 0.5 - 216, y + 0.5 - 216)
                    for y in range(432) for x in range(432)
@@ -117,7 +101,7 @@ def main():
     assert furthest <= 132, 'Adaptive meaningful-alpha shape exceeded 66dp safe circle.'
     assert not any(Image.open(path).mode != 'RGB' for path in outputs if path.parent == IOS)
     record = {'source': image_record(SOURCE), 'sourceLayoutBoundsAlphaAbove8': list(bounds),
-              'backgroundRgba': list(BACKGROUND), 'creativeGeneration': 'Built-in image_gen; see PROMPTS.json',
+              'backgroundRgba': list(BACKGROUND), 'creativeGeneration': 'Built-in image_gen, model undisclosed',
               'exportOperations': 'trim transparent margins, scale uniformly, pad, flatten on one solid color; no character redraw',
               'androidAdaptive': {'canvasPixels': 432, 'canvasDp': 108,
                                   'safeCircleDiameterDp': 66, 'meaningfulAlphaThreshold': 8,
@@ -127,7 +111,7 @@ def main():
               'outputs': [image_record(path) for path in outputs]}
     (HERE / 'ICON_EXPORTS.json').write_text(json.dumps(record, ensure_ascii=False, indent=2) + '\n')
     print(json.dumps({'exportedPngFiles': len(outputs), 'iosUniquePngFiles': len(exported),
-                      'safeRadiusPixels': furthest, 'preview': str(icon_path.relative_to(APP))}))
+                      'safeRadiusPixels': furthest}))
 
 
 if __name__ == '__main__':
