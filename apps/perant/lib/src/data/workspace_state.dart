@@ -74,25 +74,33 @@ final class ContainerAction {
       status == ContainerActionStatus.interrupted &&
       expectedWrite != null;
 
-  WorkspaceWrite? get savedBrowserPage {
+  ({WorkspaceWrite file, String? title})? get savedBrowserPage {
     if (tool != 'browser_save_page' ||
         status != ContainerActionStatus.succeeded)
       return null;
-    var write = expectedWrite;
-    if (write == null && output != null) {
-      // Older saves kept the published path and digest only in the tool receipt.
+    Object? receipt;
+    if (output case final raw?) {
       try {
-        final receipt = jsonDecode(output!);
-        if (receipt case {'ok': true}) write = _readWrite(receipt);
+        receipt = jsonDecode(raw);
       } on FormatException {
-        return null;
+        // A shortened display receipt can still have a complete write record.
       }
     }
-    return write != null &&
-            LinuxFileImport.validPath(write.path) &&
-            RegExp(r'^[0-9a-f]{64}$').hasMatch(write.sha256)
-        ? write
-        : null;
+    final published = switch (receipt) {
+      {'ok': true} => _readWrite(receipt),
+      _ => null,
+    };
+    final write = expectedWrite ?? published;
+    if (write == null ||
+        !LinuxFileImport.validPath(write.path) ||
+        !RegExp(r'^[0-9a-f]{64}$').hasMatch(write.sha256)) {
+      return null;
+    }
+    final title = switch (receipt) {
+      {'title': final String value} when published == write => value.trim(),
+      _ => '',
+    };
+    return (file: write, title: title.isEmpty ? null : title);
   }
 
   ContainerAction withResult(

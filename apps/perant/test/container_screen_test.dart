@@ -190,8 +190,13 @@ void main() {
     final controller = await launch(tester, 320);
     const path = '/workspace/web-12345678-1234-4321-8765-123456789abc.md';
     const oldPath = '/workspace/web-87654321-1234-4321-8765-123456789abc.md';
-    String receipt(String path, String digest, {bool ok = true}) =>
-        jsonEncode({'ok': ok, 'path': path, 'sha256': digest});
+    String receipt(
+      String path,
+      String digest, {
+      bool ok = true,
+      String title = '表单说明',
+    }) =>
+        jsonEncode({'ok': ok, 'path': path, 'sha256': digest, 'title': title});
     final saved = ContainerAction(
       id: 'recent',
       taskId: 'past',
@@ -202,6 +207,7 @@ void main() {
       createdAt: DateTime.utc(2026),
       updatedAt: DateTime.utc(2026),
       expectedWrite: (path: path, sha256: hash),
+      output: receipt(path, hash, title: '会议资料'),
     );
     final oldReceipt = {
       ...saved.toJson(),
@@ -209,6 +215,18 @@ void main() {
       'expectedWrite': null,
       'output': receipt(oldPath, 'b' * 64),
     };
+    for (final output in [
+      '摘录回执已截断',
+      receipt(oldPath, hash),
+      receipt(path, hash, title: '  '),
+    ]) {
+      final page = ContainerAction.fromJson({
+        ...saved.toJson(),
+        'output': output,
+      }).savedBrowserPage;
+      expect(page?.file, saved.expectedWrite);
+      expect(page?.title, isNull);
+    }
     for (final change in [
       {'status': 'failed'},
       {'tool': 'browser_action'},
@@ -239,6 +257,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(calls, isEmpty);
+    expect(find.text('会议资料'), findsOneWidget);
+    expect(find.text('表单说明'), findsOneWidget);
     for (final (id, target, match) in [
       ('recent', path, '一致'),
       ('legacy', oldPath, '不同'),

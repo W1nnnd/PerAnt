@@ -112,7 +112,7 @@ class ContainerActions extends StatelessWidget {
                 : Icons.insert_drive_file_outlined,
           ),
           title: Text(
-            action.summary,
+            page?.title ?? action.summary,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -131,7 +131,7 @@ class ContainerActions extends StatelessWidget {
                   onPressed:
                       controller.manualTerminalActive || controller.isSending
                       ? null
-                      : () => _openFile(context, action, page),
+                      : () => _openFile(context, action, page?.file),
                   icon: Icon(
                     page == null
                         ? Icons.find_in_page_outlined

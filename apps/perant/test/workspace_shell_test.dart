@@ -127,6 +127,56 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('task history identifies each task by its last saved page', (
+    tester,
+  ) async {
+    final c = await launch(tester, const Size(320, 900));
+    final now = DateTime.utc(2026);
+    const heading = '打开同一个站点';
+    for (final id in ['article', 'form']) {
+      c.state.tasks.add(
+        TaskRecord(
+          id: id,
+          title: heading,
+          createdAt: now,
+          status: TaskStatus.completed,
+        ),
+      );
+    }
+    for (final (id, title) in [
+      ('article', '首次保存'),
+      ('form', '表单说明'),
+      ('article', '会议资料'),
+    ]) {
+      c.state.containerActions.add(
+        ContainerAction(
+          id: title,
+          taskId: id,
+          conversationId: id,
+          tool: 'browser_save_page',
+          summary: '保存当前网页正文到工作区',
+          status: ContainerActionStatus.succeeded,
+          createdAt: now,
+          updatedAt: now,
+          output: jsonEncode({
+            'ok': true,
+            'path': '/workspace/web-12345678-1234-4321-8765-123456789abc.md',
+            'sha256': 'a' * 64,
+            'title': title,
+          }),
+        ),
+      );
+    }
+    await openMenuItem(tester, '任务与操作记录');
+    expect(find.text('会议资料'), findsOneWidget);
+    expect(find.text('表单说明'), findsOneWidget);
+    expect(find.text('首次保存'), findsNothing);
+    expect(find.text(heading), findsNWidgets(2));
+    expect(find.text('查看任务操作'), findsNWidgets(2));
+    expect(runtimeCalls, isNot(contains('readLinuxFile')));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('reopen and discard a saved meeting from the files page', (
     tester,
   ) async {

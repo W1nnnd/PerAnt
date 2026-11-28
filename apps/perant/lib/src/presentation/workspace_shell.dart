@@ -1397,9 +1397,7 @@ class _WorkspaceShellState extends State<WorkspaceShell>
             ),
           ],
         ),
-        _ => _tasks(
-          controller.state.containerActions.map((a) => a.taskId).toSet(),
-        ),
+        _ => _tasks(_taskPageTitles()),
       };
       return PopScope(
         canPop: _section == 0 && !_quickOpen,
@@ -2374,6 +2372,10 @@ class _WorkspaceShellState extends State<WorkspaceShell>
   }
 
   Widget _taskCard(TaskRecord task) {
+    final actions = controller.containerActions.where(
+      (a) => a.taskId == task.id,
+    );
+    final saved = actions.map((a) => a.savedBrowserPage).nonNulls.firstOrNull;
     final waiting =
         _pendingCommand != null && controller.isContainerTaskRunning;
     final done = task.status == TaskStatus.completed;
@@ -2409,7 +2411,7 @@ class _WorkspaceShellState extends State<WorkspaceShell>
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  task.title,
+                  saved?.title ?? task.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w600),
@@ -2487,7 +2489,7 @@ class _WorkspaceShellState extends State<WorkspaceShell>
                 label: const Text('停止任务'),
               ),
             ),
-          if (controller.containerActions.any((a) => a.taskId == task.id))
+          if (actions.isNotEmpty)
             TextButton(
               onPressed: () => _showContainer(taskId: task.id),
               child: const Text('查看操作记录与工作文件'),
@@ -2788,7 +2790,16 @@ class _WorkspaceShellState extends State<WorkspaceShell>
     ),
   );
 
-  Widget _tasks(Set<String> actionTasks) => SingleChildScrollView(
+  Map<String, String?> _taskPageTitles() {
+    final titles = <String, String?>{};
+    for (final action in controller.state.containerActions) {
+      final page = action.savedBrowserPage;
+      titles[action.taskId] = page == null ? titles[action.taskId] : page.title;
+    }
+    return titles;
+  }
+
+  Widget _tasks(Map<String, String?> actionTasks) => SingleChildScrollView(
     padding: const EdgeInsets.all(24),
     child: Align(
       alignment: Alignment.topLeft,
@@ -2826,7 +2837,7 @@ class _WorkspaceShellState extends State<WorkspaceShell>
                         children: [
                           Expanded(
                             child: Text(
-                              task.title,
+                              actionTasks[task.id] ?? task.title,
                               style: Theme.of(context).textTheme.titleMedium,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
@@ -2842,6 +2853,13 @@ class _WorkspaceShellState extends State<WorkspaceShell>
                           ),
                         ],
                       ),
+                      if (actionTasks[task.id] != null)
+                        Text(
+                          task.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
                       if (task.statusDetail != null) ...[
                         const SizedBox(height: 12),
                         Text(task.statusDetail!),
@@ -2853,7 +2871,7 @@ class _WorkspaceShellState extends State<WorkspaceShell>
                           SelectableText(s.resultSummary!),
                       ],
                       const SizedBox(height: 10),
-                      if (actionTasks.contains(task.id))
+                      if (actionTasks.containsKey(task.id))
                         TextButton.icon(
                           onPressed: () => _showContainer(taskId: task.id),
                           icon: const Icon(Icons.history_rounded),
