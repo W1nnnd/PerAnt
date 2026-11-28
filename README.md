@@ -31,7 +31,7 @@
 </p>
 
 > [!NOTE]
-> PerAnt is an early development preview. The source is at **0.0.34+2043**, and implementation and testing focus on **Android ARM64**. The newest public package is the 0.0.14 real-device acceptance build, and 0.0.1 is the newest one published with complete corresponding source. Some features below arrived in 0.0.15 or later and require [building from source](#build-from-source). The app interface and most project documents are currently in Simplified Chinese.
+> PerAnt is an early development preview. The source is at **0.0.35+2044**, and implementation and testing focus on **Android ARM64**. The newest public package is the 0.0.14 real-device acceptance build, and 0.0.1 is the newest one published with complete corresponding source. Some features below arrived in 0.0.15 or later and require [building from source](#build-from-source). The app interface and most project documents are currently in Simplified Chinese.
 
 <details>
 <summary><b>Table of contents</b></summary>
@@ -128,7 +128,7 @@ Unedited screenshots of the regular APK on an Android emulator. The lists contai
 
 ### On-device models and content output
 
-- 「模型设置 → 本地中文模型」 (local Chinese model) downloads, with resume, or imports Qwen3.5 0.8B / 2B (GGUF Q4_K_M). After the size and SHA-256 check, llama.cpp runs it offline on the CPU for questions, library lookups and notes. You confirm each action before it runs.
+- In 「模型与偏好设置 → 本地中文模型」 (Model and preference settings → Local Chinese model), download or import Qwen3.5 0.8B / 2B (GGUF Q4_K_M). Downloads can resume. Once size and SHA-256 are verified, choose a 2K or 4K context and load the model to run it offline on the CPU with llama.cpp. Use the bottom bar to answer or stop. Library lookups and note creation require your confirmation. [Android offline model screenshot](docs/images/local-model-android-v035.png)
 - Meeting minutes take 1–5 sources totalling up to 20,000 characters, summarise them in segments and then combine the results. The minutes quote only original sentences, and every quote cites its source revision and character offsets. Finished segments are saved, so after an interruption you reopen the sources, load the same model and continue.
 - The editor can polish a selection of 1–320 characters and shows a character-level diff.
 - A confirmed document can become an editable course outline and export to a PPTX that stays editable in PowerPoint. It can also become static HTML that you edit and preview offline in the Android workspace.
@@ -164,7 +164,7 @@ A normal install needs only the APK. Reassembling and verifying the source volum
 
 Run `tool/check` locally to reproduce the automated checks. Each version's implementation, test counts and device records are in [Development status](docs/DEVELOPMENT_STATUS.md).
 
-**Automated checks.** For 0.0.34, formatting, static analysis and 364 regular tests pass. The checks cover README links, version alignment, document saving with the keyboard open and the confirmation required for export.
+**Automated checks.** For 0.0.35, formatting, static analysis and 365 regular tests pass. The checks cover README links, version alignment, local model setup on a narrow screen, and document saving with the keyboard open.
 
 **Real-model testing.**
 
@@ -238,7 +238,7 @@ Install the build on a USB-debugging-enabled device running Android 10 or later:
 
 ```sh
 adb devices
-adb install -r artifacts/apk/PerAnt-0.0.34-debug-arm64.apk
+adb install -r artifacts/apk/PerAnt-0.0.35-debug-arm64.apk
 ```
 
 For development, run `tool/flutterw devices`, then `../../tool/flutterw run -d <device-id>` inside `apps/perant`. Device integration tests run on demand, for example `../../tool/flutterw test integration_test/native_smoke_test.dart -d <device-id>`. Mobile behaviour is verified with the native APK on a device or emulator, never with a web preview.

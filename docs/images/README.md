@@ -1,5 +1,9 @@
 # README 截图来源
 
+## 0.0.35 本地模型
+
+[Android 本地模型页原图](local-model-android-v035.png)来自 Android API 37 x86_64 模拟器上的普通 APK。应用已加载实际的 Qwen3.5-0.8B，截图时正在用 Gboard 输入离线问题。窗口为 320 × 640 dp，系统字体为 1.5 倍，原图为 960 × 1920，SHA-256 为 `20ba34badf606b5790dd04b54ad8ac06273051ef0a9b3af17a24c357b8515bb3`。
+
 ## 0.0.34 文档编辑器
 
 [Android 文档编辑器原图](document-editor-android-v034.png)来自 Android API 37 x86_64 模拟器上的普通 APK。截图为正在编辑测试文档的画面，Gboard 打开，正文和两个保存按钮均可见。窗口为 320 × 640 dp，系统字体为 1.5 倍，原图为 960 × 1920，SHA-256 为 `1d25defd18223bc2814aa67e0c39fdaa4d956936301a8baf3e8db88fbd0e27c8`。

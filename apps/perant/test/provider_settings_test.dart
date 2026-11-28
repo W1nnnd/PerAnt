@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -72,6 +74,50 @@ void main() {
     await tester.pumpAndSettle();
     return controller;
   }
+
+  testWidgets('local model waits for the file check before offering install', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final directory = Completer<String?>();
+    messenger.setMockMethodCallHandler(channel, (_) => directory.future);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    const runtime = MethodChannel('dev.perant/runtime');
+    messenger.setMockMethodCallHandler(runtime, (call) async {
+      expect(call.method, 'getAvailableStorageBytes');
+      return 4000000000;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(runtime, null));
+    await launch(tester);
+
+    final model = find.text('本地中文模型');
+    await tester.ensureVisible(model);
+    await tester.tap(model);
+    await tester.pumpAndSettle();
+    expect(find.text('正在检查模型文件…'), findsOneWidget);
+    expect(find.text('下载模型'), findsNothing);
+
+    directory.complete(null);
+    await tester.pumpAndSettle();
+    expect(find.text('模型尚未安装'), findsOneWidget);
+    expect(find.text('模型目录读取失败。'), findsOneWidget);
+    expect(find.textContaining('4.00 GB'), findsOneWidget);
+    expect(find.text('上下文'), findsNothing);
+    for (final label in ['导入文件', '下载模型']) {
+      final action = find.text(label);
+      expect(action.hitTestable(), findsOneWidget);
+      expect(tester.getCenter(action).dy, greaterThan(550));
+    }
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('saved custom service reopens as custom and retains its key', (
     tester,
