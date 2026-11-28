@@ -45,7 +45,8 @@ class ComputerWorkspacePage extends StatelessWidget {
       final desktop = controller.desktop;
       final modelHasControl =
           desktop.modelHasControl || controller.browser.modelHasControl;
-      final unavailable = controller.capabilities?.linux.available == false;
+      final linux = controller.capabilities?.linux;
+      final unavailable = linux?.available == false;
       final status = modelHasControl
           ? '模型正在操作'
           : desktop.busy
@@ -74,7 +75,7 @@ class ComputerWorkspacePage extends StatelessWidget {
           : desktop.error != null
           ? '上次连接未完成，打开电脑查看原因并重试。'
           : unavailable
-          ? '打开电脑可查看当前设备的实际运行时能力。'
+          ? linux!.reason
           : '点击查看时连接桌面，离开画面后释放显示连接。';
       final terminalDetail = desktop.running
           ? '请在桌面内打开'
@@ -97,11 +98,6 @@ class ComputerWorkspacePage extends StatelessWidget {
                 fontWeight: FontWeight.w700,
                 letterSpacing: -.5,
               ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              '同一台电脑，一起把事情做好。',
-              style: TextStyle(fontSize: 13, color: PerantColors.muted),
             ),
             const SizedBox(height: 20),
             Container(
@@ -143,121 +139,129 @@ class ComputerWorkspacePage extends StatelessWidget {
                             color: PerantColors.muted,
                           ),
                         ),
+                        if (controller.capabilities?.nativeBridgeAvailable ==
+                            false)
+                          TextButton(
+                            onPressed: controller.refreshCapabilities,
+                            child: const Text('重新检查设备能力'),
+                          ),
                       ],
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
-            Material(
-              color: PerantColors.soft,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: PerantColors.line),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                key: const ValueKey('computer-workspace-view-desktop'),
-                onTap: onViewDesktop,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
-                  child: Column(
-                    children: [
-                      const Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '本地电脑',
+            if (!unavailable) ...[
+              const SizedBox(height: 20),
+              Material(
+                color: PerantColors.soft,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  side: const BorderSide(color: PerantColors.line),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  key: const ValueKey('computer-workspace-view-desktop'),
+                  onTap: onViewDesktop,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+                    child: Column(
+                      children: [
+                        const Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '本地电脑',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: PerantColors.muted,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '/workspace',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: PerantColors.muted,
                               ),
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 26),
+                        const Icon(
+                          Icons.desktop_windows_outlined,
+                          size: 58,
+                          color: PerantColors.accent,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          desktop.running ? '继续查看 Linux 桌面' : '点击查看 Linux 桌面',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
                           ),
-                          Text(
-                            '/workspace',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: PerantColors.muted,
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          '仅在查看时显示画面',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: PerantColors.muted,
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              '查看电脑',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: PerantColors.accent,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 26),
-                      const Icon(
-                        Icons.desktop_windows_outlined,
-                        size: 58,
-                        color: PerantColors.accent,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        desktop.running ? '继续查看 Linux 桌面' : '点击查看 Linux 桌面',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        '仅在查看时显示画面',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: PerantColors.muted,
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                      const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            '查看电脑',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
+                            SizedBox(width: 5),
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 18,
                               color: PerantColors.accent,
                             ),
-                          ),
-                          SizedBox(width: 5),
-                          Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 18,
-                            color: PerantColors.accent,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: EdgeInsets.only(top: 2),
-                  child: Icon(
-                    Icons.verified_user_outlined,
-                    size: 15,
-                    color: PerantColors.muted,
-                  ),
-                ),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '查看电脑不会自动授予模型控制权限。模型操作仍需每次任务单独授权。',
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.5,
-                      color: PerantColors.muted,
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 16),
+              const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(top: 2),
+                    child: Icon(
+                      Icons.verified_user_outlined,
+                      size: 15,
+                      color: PerantColors.muted,
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '查看电脑不会自动授予模型控制权限。模型操作仍需每次任务单独授权。',
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.5,
+                        color: PerantColors.muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 24),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -275,16 +279,18 @@ class ComputerWorkspacePage extends StatelessWidget {
                     onTap: onOpenBrowser,
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _WorkspaceEntry(
-                    key: const ValueKey('computer-workspace-terminal'),
-                    icon: Icons.terminal_rounded,
-                    title: '终端',
-                    detail: terminalDetail,
-                    onTap: _terminalBlocked ? null : onOpenTerminal,
+                if (!unavailable) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _WorkspaceEntry(
+                      key: const ValueKey('computer-workspace-terminal'),
+                      icon: Icons.terminal_rounded,
+                      title: '终端',
+                      detail: terminalDetail,
+                      onTap: _terminalBlocked ? null : onOpenTerminal,
+                    ),
                   ),
-                ),
+                ],
                 const SizedBox(width: 10),
                 Expanded(
                   child: _WorkspaceEntry(

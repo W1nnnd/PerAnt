@@ -197,6 +197,47 @@ void main() {
   );
 
   testWidgets(
+    'Android without Linux keeps browser and work files directly reachable',
+    (tester) async {
+      final controller = createController();
+      const unavailable = CapabilityAvailability(
+        available: false,
+        reason: '这个 Linux 环境需要 ARM64。',
+      );
+      controller.capabilities = const PlatformCapabilities(
+        platform: 'android',
+        systemVersion: 'Android 17',
+        nativeBridgeAvailable: true,
+        linux: unavailable,
+        localInference: unavailable,
+        backgroundTasks: unavailable,
+      );
+      final actions = <String>[];
+      await showPage(
+        tester,
+        controller,
+        width: 320,
+        height: 640,
+        textScaler: const TextScaler.linear(1.5),
+        onOpenBrowser: () => actions.add('browser'),
+        onOpenFiles: () => actions.add('files'),
+      );
+      expect(find.text(unavailable.reason), findsOneWidget);
+      expect(find.text('重新检查设备能力'), findsNothing);
+      expect(find.text('点击查看 Linux 桌面'), findsNothing);
+      expect(find.text('终端'), findsNothing);
+      for (final name in ['浏览器', '工作文件']) {
+        final entry = find.text(name);
+        await tester.ensureVisible(entry);
+        await tester.tap(entry);
+      }
+      expect(actions, ['browser', 'files']);
+      expect(nativeCalls, isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'unavailable Linux stays truthful and large text remains scrollable',
     (tester) async {
       final controller = createController();
@@ -212,10 +253,17 @@ void main() {
         textScaler: const TextScaler.linear(1.5),
       );
       expect(find.text('当前平台暂不支持 Linux'), findsOneWidget);
+      expect(find.text('Fixture has no Linux runtime.'), findsOneWidget);
+      expect(find.text('终端'), findsNothing);
       await tester.ensureVisible(
         find.byKey(const ValueKey('computer-workspace-files')),
       );
       expect(nativeCalls, isEmpty);
+      final retry = find.text('重新检查设备能力');
+      await tester.ensureVisible(retry);
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(nativeCalls, ['${runtimeChannel.name}:getCapabilities']);
       expect(tester.takeException(), isNull);
     },
   );

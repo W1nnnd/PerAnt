@@ -23,7 +23,10 @@ void main() {
     'platform': 'test',
     'systemVersion': 'test',
     'nativeBridgeAvailable': true,
-    'linux': {'available': false, 'reason': 'Not connected in this test'},
+    'linux': {
+      'available': true,
+      'reason': 'Available in the navigation fixture',
+    },
     'localInference': {
       'available': false,
       'reason': 'Not connected in this test',
@@ -33,7 +36,7 @@ void main() {
       'reason': 'Not connected in this test',
     },
   };
-  const unavailableReason = 'Linux is unavailable in the navigation fixture';
+  const unavailableReason = 'Linux became unavailable when the desktop opened';
   setUp(() {
     runtimeCalls.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
