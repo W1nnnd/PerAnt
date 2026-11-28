@@ -4,7 +4,7 @@
 
 PerAnt 是一个以对话为入口的手机个人智能体工作台。目标是让用户与模型在同一台本地“电脑”中协作：查看资料、运行 Linux 工具、编辑文件，再把结果带回对话。
 
-当前源码版本为 **0.0.29+2038**。对话和「任务记录」都可以直接阅读对应任务最近保存的网页摘录。每次保存的原始记录仍可打开，查看时会核对当前文件是否与保存时一致。[界面预览](#界面预览)
+当前源码版本为 **0.0.30+2039**。在「电脑 → 工作文件」，由任务保存的网页会显示当时的标题，点开可查看当前内容与保存时是否一致。页面按设备能力提供桌面和终端入口。[界面预览](#界面预览)
 
 在「电脑 → 浏览器」打开网址时，如果断网或网站证书验证失败，页面会显示原因。点「重试」可重新加载原网址。支持工作文件的 Android 设备即使无法运行 Linux，也能从「电脑」打开浏览器和工作文件，并查看 Linux 不可用的原因。
 
@@ -32,7 +32,7 @@ APK SHA256：`aa5e7a9f79c4f00abe5ba78d7a319b60e1a364657c8c566ab47a56ee310e916b`�
 
 ## 界面预览
 
-以下是 Android 模拟器上运行普通 APK 的画面。首页与电脑页取自 0.0.27，文件页取自 0.0.28，列表中是验收时创建和导入的示例资料。[0.0.29 任务记录](docs/images/tasks-android-v029.png) · [截图来源与历史版本](docs/images/README.md)
+以下是 Android 模拟器上运行普通 APK 的画面。首页与电脑页取自 0.0.27，文件页取自 0.0.28，列表中是验收时创建和导入的示例资料。[0.0.29 任务记录](docs/images/tasks-android-v029.png) · [0.0.30 工作文件](docs/images/work-files-android-v030.png) · [截图来源与历史版本](docs/images/README.md)
 
 <table>
   <tr><th>对话首页</th><th>电脑工作区</th><th>文档资料</th></tr>
@@ -120,7 +120,7 @@ tool/build-apk
 
 ```sh
 adb devices
-adb install -r artifacts/apk/PerAnt-0.0.29-debug-arm64.apk
+adb install -r artifacts/apk/PerAnt-0.0.30-debug-arm64.apk
 ```
 
 开发调试先执行 `tool/flutterw devices`，再在 `apps/perant` 中运行 `../../tool/flutterw run -d <设备ID>`。移动端以原生 APK 和设备/模拟器验证，不以网页预览替代。

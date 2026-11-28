@@ -1,5 +1,9 @@
 # README 截图来源
 
+## 0.0.30 工作文件
+
+[Android 工作文件原图](work-files-android-v030.png)来自 Android API 37 x86_64 模拟器上的普通 APK。设备可使用共享目录，页面提供文件与操作记录。窗口为 390 × 844 dp，PNG 为 1170 × 2532，SHA-256 为 `504282e7102fc092270caf86a9facce5fce7347db8a855537959db8c5fbecee2`。
+
 ## 0.0.29 任务记录
 
 [Android 任务记录原图](tasks-android-v029.png)来自 API 37 x86_64 模拟器上的 0.0.29 普通 APK。画面尺寸为 390 × 844 dp，PNG 原始尺寸为 1170 × 2532。列表数据来自本机测试网页。PNG 的 SHA-256 为 `7eb2a2a5f9c4f52b77539ef567040fa3c9ef4d2c8f99c9f4a33b2b2fe7c0f40c`。

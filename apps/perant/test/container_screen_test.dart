@@ -20,6 +20,8 @@ void main() {
   late String hash;
   late List<MethodCall> calls;
   late bool installed;
+  late bool supported;
+  late String filename;
 
   Map<String, Object?> file(String path) => {
     'path': path,
@@ -33,12 +35,14 @@ void main() {
     hash = 'a' * 64;
     calls = [];
     installed = true;
+    supported = true;
+    filename = 'notes.md';
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
       final args = call.arguments is Map ? call.arguments! as Map : const {};
       switch (call.method) {
         case 'getCapabilities':
-          final available = {'available': true, 'reason': 'fixture'};
+          final available = {'available': supported, 'reason': 'fixture'};
           return {
             'schemaVersion': 1,
             'platform': 'android',
@@ -50,7 +54,7 @@ void main() {
           };
         case 'getLinuxStatus':
           return {
-            'supported': true,
+            'supported': supported,
             'installed': installed,
             if (!installed) 'workspaceAvailable': true,
             'active': false,
@@ -67,8 +71,8 @@ void main() {
             'truncated': false,
             'entries': [
               {
-                'name': 'notes.md',
-                'path': '/workspace/notes.md',
+                'name': filename,
+                'path': '/workspace/$filename',
                 'isDirectory': false,
                 'sizeBytes': utf8.encode(content).length,
                 'modifiedAtEpochMs': 1,
@@ -289,7 +293,8 @@ void main() {
     ) async {
       await launch(tester, width);
       expect(find.text('notes.md'), findsOneWidget);
-      expect(find.text('与模型共用 /workspace'), findsOneWidget);
+      expect(find.text('查看模型电脑'), findsOneWidget);
+      expect(find.byTooltip('打开容器终端'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.tap(find.text('操作记录'));
       await tester.pumpAndSettle();
@@ -297,6 +302,47 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('workspace-only device lists an excerpt by its saved title', (
+    tester,
+  ) async {
+    supported = false;
+    installed = false;
+    filename = 'web-12345678-1234-4321-8765-123456789abc.md';
+    final controller = await launch(tester, 320);
+    final now = DateTime.utc(2026);
+    controller.state.containerActions.add(
+      ContainerAction(
+        id: 'saved',
+        taskId: 'past',
+        conversationId: 'previous-chat',
+        tool: 'browser_save_page',
+        summary: '保存网页文字',
+        status: ContainerActionStatus.succeeded,
+        createdAt: now,
+        updatedAt: now,
+        output: jsonEncode({
+          'ok': true,
+          'path': '/workspace/$filename',
+          'sha256': 'b' * 64,
+          'title': '归档的会议材料',
+        }),
+      ),
+    );
+    await tester.tap(find.byTooltip('刷新工作文件'));
+    await tester.pumpAndSettle();
+    expect(find.text('归档的会议材料'), findsOneWidget);
+    expect(find.text(filename), findsNothing);
+    expect(find.text('查看模型电脑'), findsNothing);
+    expect(find.byTooltip('打开容器终端'), findsNothing);
+    expect(calls.where((call) => call.method == 'readLinuxFile'), isEmpty);
+    await tester.tap(find.text('归档的会议材料'));
+    await tester.pumpAndSettle();
+    final read = calls.singleWhere((call) => call.method == 'readLinuxFile');
+    expect((read.arguments as Map)['path'], '/workspace/$filename');
+    expect(find.text('打开时，文件内容与这一步的预期不同。'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'user save uses the original file digest and preserves changes on conflict',

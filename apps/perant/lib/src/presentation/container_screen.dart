@@ -11,6 +11,7 @@ import 'desktop_screen.dart';
 import 'install_storage.dart';
 import 'terminal_screen.dart';
 import 'theme.dart';
+import 'workspace_actions.dart';
 
 /// A native file workbench over the same /workspace used by PRoot and tools.
 class ContainerScreen extends StatefulWidget {
@@ -274,68 +275,26 @@ class _ContainerScreenState extends State<ContainerScreen> {
   String _bytes(int bytes) =>
       bytes < 1024 ? '$bytes B' : '${(bytes / 1024).toStringAsFixed(1)} KiB';
 
-  Widget _environment() {
+  Widget _desktopEntry() {
     final status = _status;
-    final installed = status?.installed == true;
-    final detail = _busy
-        ? '正在检查工作区…'
-        : controller.isContainerTaskRunning
-        ? '模型正在操作 · 可随时停止'
-        : installed
-        ? '本机运行 · ${status?.pythonVersion == null ? 'Shell' : 'Python ${status!.pythonVersion}'}'
-        : status?.supported == false
-        ? '此设备无法运行 Linux'
-        : '等待初始化';
+    final version = status?.pythonVersion;
+    final detail = controller.isContainerTaskRunning
+        ? '模型正在操作'
+        : status?.installed != true
+        ? '等待初始化'
+        : version == null
+        ? '本机 Shell'
+        : 'Python $version';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 16, 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: WorkspaceActionList(
         children: [
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: PerantColors.ink,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: const Icon(
-              Icons.computer_outlined,
-              color: Colors.white,
-              size: 26,
-            ),
+          WorkspaceAction(
+            icon: Icons.desktop_windows_outlined,
+            title: '查看模型电脑',
+            detail: detail,
+            onTap: _showDesktop,
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'PerAnt Linux',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  detail,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: PerantColors.muted,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  '与模型共用 /workspace',
-                  style: TextStyle(fontSize: 12, color: PerantColors.muted),
-                ),
-              ],
-            ),
-          ),
-          if (controller.isContainerTaskRunning)
-            IconButton(
-              tooltip: '停止容器任务',
-              onPressed: controller.canCancelActiveTask
-                  ? controller.cancelActiveTask
-                  : null,
-              icon: const Icon(Icons.stop_circle_outlined),
-            ),
         ],
       ),
     );
@@ -448,10 +407,7 @@ class _ContainerScreenState extends State<ContainerScreen> {
         if (_directory?.truncated == true)
           const Padding(
             padding: EdgeInsets.all(12),
-            child: Text(
-              '当前仅显示前 500 项，可在终端中查看其他文件。',
-              style: TextStyle(fontSize: 12),
-            ),
+            child: Text('当前目录只显示前 500 项。', style: TextStyle(fontSize: 12)),
           ),
         Expanded(
           child: entries.isEmpty
@@ -487,144 +443,171 @@ class _ContainerScreenState extends State<ContainerScreen> {
                     ),
                   ),
                 )
-              : ListView.separated(
-                  itemCount: entries.length,
-                  separatorBuilder: (_, index) =>
-                      const Divider(height: 1, indent: 64),
-                  itemBuilder: (context, index) {
-                    final entry = entries[index];
-                    return ListTile(
-                      minVerticalPadding: 14,
-                      enabled: !_blocked,
-                      leading: Icon(
-                        entry.isDirectory
-                            ? Icons.folder_outlined
-                            : Icons.description_outlined,
-                        color: PerantColors.ink,
-                      ),
-                      title: Text(
-                        entry.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      subtitle: Text(
-                        entry.isDirectory ? '文件夹' : _bytes(entry.sizeBytes),
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      trailing: Icon(
-                        entry.isDirectory
-                            ? Icons.chevron_right
-                            : Icons.open_in_new,
-                        size: 18,
-                        color: PerantColors.muted,
-                      ),
-                      onTap: () => entry.isDirectory
-                          ? _refresh(path: entry.path)
-                          : _openFile(entry.path),
-                    );
-                  },
-                ),
+              : _fileList(entries),
         ),
       ],
+    );
+  }
+
+  Widget _fileList(List<LinuxFileEntry> entries) {
+    final excerpts = {
+      for (final action in controller.state.containerActions)
+        if (action.savedBrowserPage case final page?) page.file.path: page,
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      child: Material(
+        color: PerantColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: PerantColors.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ListView.separated(
+          itemCount: entries.length,
+          separatorBuilder: (_, _) =>
+              const Divider(height: 1, indent: 52, endIndent: 14),
+          itemBuilder: (context, index) {
+            final entry = entries[index];
+            final page = entry.isDirectory ? null : excerpts[entry.path];
+            final detail = _bytes(entry.sizeBytes);
+            return ListTile(
+              enabled: !_blocked,
+              minTileHeight: 62,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+              leading: Icon(
+                entry.isDirectory
+                    ? Icons.folder_outlined
+                    : Icons.description_outlined,
+                color: PerantColors.accent,
+              ),
+              title: Text(
+                page?.title ?? entry.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              subtitle: Text(
+                entry.isDirectory
+                    ? '文件夹'
+                    : page == null
+                    ? detail
+                    : '网页摘录 · $detail',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              trailing: const Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: PerantColors.muted,
+              ),
+              onTap: () => entry.isDirectory
+                  ? _refresh(path: entry.path)
+                  : _openFile(entry.path, expectedSha256: page?.file.sha256),
+            );
+          },
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
-    builder: (context, _) => Scaffold(
-      appBar: AppBar(
-        title: Text(widget.taskId != null && _tab == 1 ? '本次任务的操作' : '容器电脑'),
-        actions: [
-          IconButton(
-            tooltip: '刷新容器',
-            onPressed: _busy ? null : _refresh,
-            icon: const Icon(Icons.refresh),
+    builder: (context, _) {
+      final linuxAvailable =
+          _status?.supported ??
+          controller.capabilities?.linux.available ??
+          false;
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(
+            _tab == 0
+                ? '工作文件'
+                : widget.taskId == null
+                ? '操作记录'
+                : '本次任务的操作',
           ),
-          IconButton(
-            tooltip: '打开容器终端',
-            onPressed: _blocked ? null : _terminal,
-            icon: const Icon(Icons.terminal_rounded),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_tab == 0 || widget.taskId == null) ...[
-              _environment(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: FilledButton.icon(
-                  onPressed: _showDesktop,
-                  icon: const Icon(Icons.desktop_windows_outlined),
-                  label: const Text('查看模型电脑'),
-                ),
+          actions: [
+            if (controller.isContainerTaskRunning)
+              IconButton(
+                tooltip: '停止容器任务',
+                onPressed: controller.canCancelActiveTask
+                    ? controller.cancelActiveTask
+                    : null,
+                icon: const Icon(Icons.stop_circle_outlined),
               ),
+            if (_tab == 0) ...[
+              IconButton(
+                tooltip: '刷新工作文件',
+                onPressed: _busy ? null : _refresh,
+                icon: const Icon(Icons.refresh),
+              ),
+              if (linuxAvailable)
+                IconButton(
+                  tooltip: '打开容器终端',
+                  onPressed: _blocked ? null : _terminal,
+                  icon: const Icon(Icons.terminal_rounded),
+                ),
             ],
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: SegmentedButton<int>(
-                segments: const [
-                  ButtonSegment(
-                    value: 0,
-                    icon: Icon(Icons.folder_outlined, size: 18),
-                    label: Text('文件'),
-                  ),
-                  ButtonSegment(
-                    value: 1,
-                    icon: Icon(Icons.history_rounded, size: 18),
-                    label: Text('操作记录'),
-                  ),
-                ],
-                selected: {_tab},
-                onSelectionChanged: (value) {
-                  setState(() => _tab = value.single);
-                  if (_tab == 0 && _status == null) unawaited(_refresh());
-                },
-              ),
-            ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                child: Text(
-                  _error!,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: PerantColors.muted,
-                  ),
-                ),
-              ),
-            if (_busy) const LinearProgressIndicator(),
-            Expanded(
-              child: _tab == 0
-                  ? _files()
-                  : ContainerActions(
-                      controller: controller,
-                      actions: widget.taskId == null
-                          ? controller.containerActions
-                          : controller.state.containerActions.reversed
-                                .where((a) => a.taskId == widget.taskId)
-                                .toList(),
-                    ),
-            ),
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-              child: Text(
-                controller.isContainerTaskRunning
-                    ? '停止任务后即可接手编辑，已完成的文件会保留。'
-                    : '文件、终端与预览共用一个 Linux 工作区。',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: PerantColors.muted),
-              ),
-            ),
+            const SizedBox(width: 8),
           ],
         ),
-      ),
-    ),
+        body: SafeArea(
+          top: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                child: SegmentedButton<int>(
+                  segments: const [
+                    ButtonSegment(value: 0, label: Text('文件')),
+                    ButtonSegment(value: 1, label: Text('操作记录')),
+                  ],
+                  selected: {_tab},
+                  showSelectedIcon: false,
+                  style: workspaceTabStyle,
+                  onSelectionChanged: (value) {
+                    setState(() => _tab = value.single);
+                    if (_tab == 0 && _status == null) unawaited(_refresh());
+                  },
+                ),
+              ),
+              if (_tab == 0 && linuxAvailable) _desktopEntry(),
+              if (_error case final error?)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                  child: Text(
+                    error,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              if (_busy) const LinearProgressIndicator(),
+              Expanded(
+                child: _tab == 0
+                    ? _files()
+                    : ContainerActions(
+                        controller: controller,
+                        actions: widget.taskId == null
+                            ? controller.containerActions
+                            : controller.state.containerActions.reversed
+                                  .where((a) => a.taskId == widget.taskId)
+                                  .toList(),
+                      ),
+              ),
+              if (controller.isContainerTaskRunning)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  child: Text(
+                    '停止任务后即可接手编辑，已完成的文件会保留。',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12, color: PerantColors.muted),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    },
   );
 }
