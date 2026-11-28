@@ -25,9 +25,9 @@
 <p align="center">
   <a href="https://w1nnnd.github.io/PerAnt/">Website</a> ·
   <a href="#download-and-install">Download</a> ·
-  <a href="https://github.com/W1nnnd/PerAnt/releases">Releases</a> ·
+  <a href="#quick-start">Quick start</a> ·
   <a href="docs/DEVELOPMENT_STATUS.md">Development status</a> ·
-  <a href="TASK_PLAN.md">Project plan</a>
+  <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
 > [!NOTE]
@@ -37,9 +37,9 @@
 <summary><b>Table of contents</b></summary>
 
 - [Overview](#overview)
+- [Quick start](#quick-start)
 - [Screenshots](#screenshots)
 - [Features](#features)
-- [Quick start](#quick-start)
 - [Privacy and permissions](#privacy-and-permissions)
 - [Download and install](#download-and-install)
 - [Verification and known limitations](#verification-and-known-limitations)
@@ -60,6 +60,14 @@ PerAnt turns a phone into a computer that you and a model use together. The assi
 
 Flutter provides the shared interface and business logic, and native components connect Linux, the graphical desktop and the browser. Complex tasks use an OpenAI-compatible API that you configure yourself. Library search, meeting minutes and other basic work can also run offline on an on-device model. The conversation-first layout takes cues from nanoMuse, and the visual Linux desktop takes cues from [Tiny Container](https://github.com/Cateners/tiny_container).
 
+## Quick start
+
+1. Install the [public Android preview](#download-and-install) on an Android 10 or newer ARM64 phone, or [build 0.0.31 from source](#build-from-source).
+2. Choose a model service and enter its API key during setup. If you skip setup, open 「模型与偏好设置」 (model and preference settings) from the chat menu when you are ready.
+3. Send a short message such as `Reply with OK` to confirm you receive a reply. For a computer task, write what you want done, tap 「用电脑做这件事」 (use the computer for this), then review and confirm the authorization.
+
+The 「电脑」 (Computer) tab opens the workspace, including the offline Linux installation on a supported device. The 「文件」 (Files) tab lets you create or import documents.
+
 ## Screenshots
 
 Unedited screenshots of the regular APK on an Android emulator. The lists contain sample material created or imported during acceptance tests. Versions and sources are recorded in the [screenshot notes](docs/images/README.md).
@@ -78,12 +86,12 @@ Unedited screenshots of the regular APK on an Android emulator. The lists contai
   <tr>
     <th>Task history · 0.0.29</th>
     <th>Work files · 0.0.30</th>
-    <th>Computer page with Linux · widget render</th>
+    <th>Model settings · 0.0.31</th>
   </tr>
   <tr>
     <td><a href="docs/images/tasks-android-v029.png"><img src="docs/images/tasks-android-v029.png" alt="Task history with the read web excerpt action" width="220"></a></td>
     <td><a href="docs/images/work-files-android-v030.png"><img src="docs/images/work-files-android-v030.png" alt="Work files listing saved excerpts by page title" width="220"></a></td>
-    <td><a href="docs/images/computer-widget-v027.png"><img src="docs/images/computer-widget-v027.png" alt="Flutter render of the computer page with desktop and terminal entries" width="220"></a></td>
+    <td><a href="docs/images/model-settings-android-v031.png"><img src="docs/images/model-settings-android-v031.png" alt="Active model and verification actions above the editable profile" width="220"></a></td>
   </tr>
 </table>
 
@@ -126,14 +134,6 @@ Unedited screenshots of the regular APK on an Android emulator. The lists contai
 - A confirmed document can become an editable course outline and export to a PPTX that stays editable in PowerPoint. It can also become static HTML that you edit and preview offline in the Android workspace.
 - Before installing Linux or a local model, the app shows the space budget and, on Android, the free space on the app's partition.
 
-## Quick start
-
-1. Install the APK from [Download and install](#download-and-install).
-2. On first launch, configure a model service or skip this step. You can change it later from the menu under 「模型与偏好设置」.
-3. Chat as usual. To let the model use the computer, type the task, tap the computer button next to the input box and confirm the authorization sheet.
-4. Open the 「电脑」 (Computer) tab to watch or take over the desktop and browser. The first time you initialize Linux there, it installs offline from the APK.
-5. Open the 「文件」 (Files) tab to create or import documents. If you want offline features, download the local Chinese model and the semantic search model.
-
 ## Privacy and permissions
 
 - Ordinary chat gets no access to files, screenshots, keyboard or mouse. Each computer task is authorized separately, and the authorization sheet lists the target service, model, endpoint and the data that will be sent.
@@ -149,22 +149,22 @@ The workflow and further boundaries are described in [Container computer](docs/C
 
 | Package | Notes |
 | --- | --- |
+| **[0.0.14 APK](https://github.com/W1nnnd/PerAnt/releases/download/v0.0.14/PerAnt-0.0.14-debug-arm64.apk)** | Latest public preview for ARM64 device testing. [Release notes](https://github.com/W1nnnd/PerAnt/releases/tag/v0.0.14) · [SHA-256](https://github.com/W1nnnd/PerAnt/releases/download/v0.0.14/PerAnt-0.0.14-debug-arm64.apk.sha256). Its Linux inputs match 0.0.1, which has the corresponding source volumes. |
 | **[0.0.1 APK](https://github.com/W1nnnd/PerAnt/releases/download/v0.0.1/PerAnt-0.0.1-debug-arm64.apk)** | The first release tested against a real model service. [The release](https://github.com/W1nnnd/PerAnt/releases/tag/v0.0.1) ships three Linux corresponding-source volumes, the matching PerAnt source and a [SHA256 manifest](https://github.com/W1nnnd/PerAnt/releases/download/v0.0.1/SHA256SUMS). |
-| [0.0.14 APK](https://github.com/W1nnnd/PerAnt/releases/tag/v0.0.14) | ARM64 real-device acceptance build with only the APK and its `.sha256`. Its Linux third-party inputs match 0.0.1, so the source volumes are in the 0.0.1 release. |
 | [0.9.0 preview](https://github.com/W1nnnd/PerAnt/releases/tag/v0.9.0-preview) | Old numbering. It was never connected to a real model service before release, and typed tasks do not actually run. Not recommended. |
 
 - **Requirements**: Android 10 / API 29 or later on 64-bit ARM (arm64-v8a). 32-bit ARM, x86 and iPhone are not supported.
-- **Size**: a debug-signed package that bundles Linux and office components, about 518 MiB for 0.0.1. The first launch unpacks Linux resources, so leave extra storage free.
+- The debug-signed package bundles Linux and office components and was about 518 MiB for 0.0.1. Leave extra storage for first-time Linux setup.
 - **Install**: open the downloaded APK on the phone and allow installation when Android asks. Existing versions can be upgraded in place. If Android reports a signature mismatch, back up important files first and do not uninstall, because uninstalling erases app data.
-- **Checksum**: the SHA256 of the 0.0.1 APK is `aa5e7a9f79c4f00abe5ba78d7a319b60e1a364657c8c566ab47a56ee310e916b`.
+- Before installing, compare `sha256sum PerAnt-0.0.14-debug-arm64.apk` with the linked SHA-256 file. On Windows, use `Get-FileHash PerAnt-0.0.14-debug-arm64.apk -Algorithm SHA256`.
 
 A normal install needs only the APK. Reassembling and verifying the source volumes is covered in [release materials](docs/PUBLIC_BINARY_RELEASE.md). Version numbers restarted at 0.0.1 on 2026-11-16; 0.6–0.9 were development previews under the old numbering, as explained in the [0.0.1 notes](docs/releases/0.0.1.md).
 
 ## Verification and known limitations
 
-All checks run locally, and the repository has no GitHub CI. Raw logs and locally built packages are not committed. Each version's implementation, test counts and device records are in [Development status](docs/DEVELOPMENT_STATUS.md).
+Run `tool/check` locally to reproduce the automated checks. Each version's implementation, test counts and device records are in [Development status](docs/DEVELOPMENT_STATUS.md).
 
-**Automated checks.** For 0.0.31, static analysis and 362 regular tests pass. The 0.0.30 breakdown was 15 Python tests, 41 core and Gateway tests, and 305 app and platform tests.
+**Automated checks.** For 0.0.31, formatting, static analysis and 364 regular tests pass, including README links and version alignment. The model settings flow also passed on an API 37 x86_64 emulator against a local test endpoint.
 
 **Real-model testing.**
 
@@ -329,11 +329,7 @@ Not yet. iOS has capability diagnostics only, and the Linux runtime, on-device i
 
 ## Contributing
 
-Bug reports and suggestions are welcome in [GitHub Issues](https://github.com/W1nnnd/PerAnt/issues). Mention the version, the device or emulator, and the steps to reproduce.
-
-- There is no CI, so run `tool/check` locally before submitting a change. Changes that touch the device runtime should also be checked with the native APK on a device or emulator.
-- Source files start with an `SPDX-License-Identifier: GPL-3.0-only` header.
-- When you change the README, update both [English](README.md) and [简体中文](README.zh-CN.md).
+Report bugs or suggestions in [GitHub Issues](https://github.com/W1nnnd/PerAnt/issues). See the [contribution guide](CONTRIBUTING.md) for the local check, Android verification and documentation requirements.
 
 ## Acknowledgements
 

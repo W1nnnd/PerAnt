@@ -1,5 +1,9 @@
 # README 截图来源
 
+## 0.0.31 模型设置
+
+[Android 模型设置原图](model-settings-android-v031.png)来自 Android API 37 x86_64 模拟器上的普通 APK，使用预置的演示配置，画面未显示凭据。窗口为 390 × 844 dp，PNG 为 1170 × 2532，SHA-256 为 `9f4fdd95dcb3482d139201f28d430fcd10bf29455ed4ba288264318163038c51`。
+
 ## 0.0.30 工作文件
 
 [Android 工作文件原图](work-files-android-v030.png)来自 Android API 37 x86_64 模拟器上的普通 APK。设备可使用共享目录，页面提供文件与操作记录。窗口为 390 × 844 dp，PNG 为 1170 × 2532，SHA-256 为 `504282e7102fc092270caf86a9facce5fce7347db8a855537959db8c5fbecee2`。

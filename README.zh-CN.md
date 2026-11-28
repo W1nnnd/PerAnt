@@ -25,9 +25,9 @@
 <p align="center">
   <a href="https://w1nnnd.github.io/PerAnt/">项目首页</a> ·
   <a href="#下载与安装">下载</a> ·
-  <a href="https://github.com/W1nnnd/PerAnt/releases">发布记录</a> ·
+  <a href="#快速上手">快速上手</a> ·
   <a href="docs/DEVELOPMENT_STATUS.md">开发状态</a> ·
-  <a href="TASK_PLAN.md">任务规划书</a>
+  <a href="CONTRIBUTING.md">参与贡献</a>
 </p>
 
 > [!NOTE]
@@ -37,9 +37,9 @@
 <summary><b>目录</b></summary>
 
 - [简介](#简介)
+- [快速上手](#快速上手)
 - [界面预览](#界面预览)
 - [功能](#功能)
-- [快速上手](#快速上手)
 - [授权与数据边界](#授权与数据边界)
 - [下载与安装](#下载与安装)
 - [验证情况与已知限制](#验证情况与已知限制)
@@ -60,6 +60,14 @@ PerAnt 把手机变成一台你和模型共用的电脑。对话是主入口，�
 
 Flutter 负责共享界面与业务逻辑，原生组件连接 Linux、图形桌面和浏览器。复杂任务使用你自行配置的 OpenAI 格式兼容 API。资料检索、会议纪要等基础工作也能交给设备上的本地模型离线完成。界面参考 nanoMuse 的对话优先思路，可视化 Linux 参考 [Tiny Container](https://github.com/Cateners/tiny_container)。
 
+## 快速上手
+
+1. 在搭载 Android 10 或更新版本的 ARM64 手机上安装[公开预览包](#下载与安装)，也可以[从源码构建 0.0.31](#从源码构建-android-apk)。
+2. 首次启动时选择模型服务并填写 API Key。也可以先跳过，之后从对话菜单打开「模型与偏好设置」。
+3. 发送一句「请回复 OK」，确认小蚁能回应。要发起电脑任务，写下要做的事，点输入框旁的「用电脑做这件事」，查看授权范围并确认。
+
+「电脑」页可打开工作区，在支持的设备上从 APK 离线安装 Linux。「文件」页可新建或导入文档。
+
 ## 界面预览
 
 截图来自 Android 模拟器上运行的普通 APK，均为原图，未经重绘。列表中是验收时创建和导入的示例资料。版本与来源见[截图说明](docs/images/README.md)。
@@ -78,12 +86,12 @@ Flutter 负责共享界面与业务逻辑，原生组件连接 Linux、图形桌
   <tr>
     <th>任务记录 · 0.0.29</th>
     <th>工作文件 · 0.0.30</th>
-    <th>Linux 可用时的电脑页 · 组件渲染</th>
+    <th>模型设置 · 0.0.31</th>
   </tr>
   <tr>
     <td><a href="docs/images/tasks-android-v029.png"><img src="docs/images/tasks-android-v029.png" alt="任务记录列表与阅读网页摘录入口" width="220"></a></td>
     <td><a href="docs/images/work-files-android-v030.png"><img src="docs/images/work-files-android-v030.png" alt="工作文件按网页标题列出保存的摘录" width="220"></a></td>
-    <td><a href="docs/images/computer-widget-v027.png"><img src="docs/images/computer-widget-v027.png" alt="Flutter 直接渲染的电脑页，显示桌面与终端入口" width="220"></a></td>
+    <td><a href="docs/images/model-settings-android-v031.png"><img src="docs/images/model-settings-android-v031.png" alt="当前模型及验证按钮位于配置编辑区上方" width="220"></a></td>
   </tr>
 </table>
 
@@ -126,14 +134,6 @@ Flutter 负责共享界面与业务逻辑，原生组件连接 Linux、图形桌
 - 已确认的资料可以生成可编辑的课件大纲，导出可在 PowerPoint 中继续编辑的 PPTX。也可以生成静态 HTML，在 Android 工作区修改源码并离线预览。
 - 安装 Linux 或本地模型前会显示空间预算，Android 同时显示应用所在分区的可用容量。
 
-## 快速上手
-
-1. 按[下载与安装](#下载与安装)安装 APK。
-2. 首次启动时配置模型服务，也可以先跳过，之后从菜单的「模型与偏好设置」修改。
-3. 像平常一样聊天。要让模型动用电脑，写好任务后点输入框旁的电脑按钮，并在授权弹层中确认。
-4. 打开「电脑」页查看或接管桌面和浏览器。在这里首次初始化 Linux 时，会从 APK 离线安装。
-5. 打开「文件」页新建或导入文档。需要离线能力时，下载本地中文模型和语义检索模型。
-
 ## 授权与数据边界
 
 - 普通聊天不获得文件、截图或键鼠权限。电脑任务逐次授权，授权弹层列出目标服务、模型、地址和将要发送的数据范围。
@@ -149,22 +149,22 @@ Flutter 负责共享界面与业务逻辑，原生组件连接 Linux、图形桌
 
 | 安装包 | 说明 |
 | --- | --- |
+| **[0.0.14 APK](https://github.com/W1nnnd/PerAnt/releases/download/v0.0.14/PerAnt-0.0.14-debug-arm64.apk)** | 最新公开预览包，用于 ARM64 真机验收。[发布记录](https://github.com/W1nnnd/PerAnt/releases/tag/v0.0.14) · [SHA-256](https://github.com/W1nnnd/PerAnt/releases/download/v0.0.14/PerAnt-0.0.14-debug-arm64.apk.sha256)。Linux 输入与 0.0.1 相同，对应源码分卷见 0.0.1 发布页。 |
 | **[0.0.1 APK](https://github.com/W1nnnd/PerAnt/releases/download/v0.0.1/PerAnt-0.0.1-debug-arm64.apk)** | 首个经真实模型服务实测的版本。[Release](https://github.com/W1nnnd/PerAnt/releases/tag/v0.0.1) 附带三卷 Linux 对应源码、匹配的 PerAnt 源码和 [SHA256 校验清单](https://github.com/W1nnnd/PerAnt/releases/download/v0.0.1/SHA256SUMS)。 |
-| [0.0.14 APK](https://github.com/W1nnnd/PerAnt/releases/tag/v0.0.14) | ARM64 真机验收包，只含 APK 与 `.sha256`。Linux 第三方输入与 0.0.1 相同，对应源码分卷在 0.0.1 的 Release 中。 |
 | [0.9.0 预览包](https://github.com/W1nnnd/PerAnt/releases/tag/v0.9.0-preview) | 旧编号。发布前没有连接过真实模型服务，自己输入的任务不会真正执行，不建议使用。 |
 
 - **设备要求**：Android 10 / API 29 及以上，64 位 ARM（arm64-v8a）。不支持 32 位 ARM 或 x86，尚无 iPhone 安装包。
-- **体积**：调试签名包，包含 Linux 和办公组件，0.0.1 约 518 MiB。首次启动还要解包 Linux 资源，请预留额外存储空间。
+- 调试签名包内含 Linux 和办公组件，0.0.1 约 518 MiB。首次安装 Linux 需要额外存储空间。
 - **安装**：下载到手机后打开，按 Android 提示允许安装。已有旧版可直接覆盖安装。如系统提示签名不一致，先保留重要文件，不要直接卸载，否则会清除数据。
-- **校验**：0.0.1 APK 的 SHA256 为 `aa5e7a9f79c4f00abe5ba78d7a319b60e1a364657c8c566ab47a56ee310e916b`。
+- 安装前运行 `sha256sum PerAnt-0.0.14-debug-arm64.apk`，将输出与表中 SHA-256 文件核对。Windows 可用 `Get-FileHash PerAnt-0.0.14-debug-arm64.apk -Algorithm SHA256`。
 
 普通安装只需 APK。源码分卷的重组和校验见[发行材料说明](docs/PUBLIC_BINARY_RELEASE.md)。版本号自 2026-11-16 起从 0.0.1 重新计算，此前的 0.6～0.9 是旧编号下的开发预览，原因见 [0.0.1 说明](docs/releases/0.0.1.md)。
 
 ## 验证情况与已知限制
 
-所有检查都在本地执行，仓库不配置 GitHub CI。原始日志和本机构建包不随源码提交。每个版本的实现、测试数和设备记录见[开发状态](docs/DEVELOPMENT_STATUS.md)。
+在本地运行 `tool/check` 即可复现自动检查。每个版本的实现、测试数和设备记录见[开发状态](docs/DEVELOPMENT_STATUS.md)。
 
-**自动检查。** 0.0.31 的静态分析与 362 项常规测试通过。0.0.30 的明细为 Python 15 项、核心与 Gateway 41 项、应用与平台 305 项。
+**自动检查。** 0.0.31 通过格式检查、静态分析和 364 项常规测试，覆盖 README 链接及版本同步。模型设置流程也已在 API 37 x86_64 模拟器上通过本地测试服务验证。
 
 **真实模型实测。**
 
@@ -327,11 +327,7 @@ flowchart TD
 
 ## 参与贡献
 
-欢迎在 [GitHub Issues](https://github.com/W1nnnd/PerAnt/issues) 反馈问题和建议，请写明版本、设备或模拟器以及复现步骤。
-
-- 仓库没有 CI，提交改动前请在本地运行 `tool/check`。涉及设备运行时的改动，还要用原生 APK 在设备或模拟器上验证。
-- 源码文件以 `SPDX-License-Identifier: GPL-3.0-only` 开头。
-- 修改 README 时，请同步 [English](README.md) 与[简体中文](README.zh-CN.md)两份。
+欢迎在 [GitHub Issues](https://github.com/W1nnnd/PerAnt/issues) 反馈问题和建议。本地检查、Android 验收和文档同步要求见[贡献指南](CONTRIBUTING.md)。
 
 ## 致谢
 
