@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -19,6 +21,7 @@ void main() {
     WidgetTester tester, {
     String? presetId,
     bool directory = false,
+    void Function(http.Request)? onProbe,
   }) async {
     final credentials = MemoryCredentialStore();
     final client = MockClient((request) async {
@@ -27,6 +30,14 @@ void main() {
           request.url.path == '/v1/models') {
         expect(request.headers['Authorization'], 'Bearer new-profile-key');
         return http.Response('{"data":[{"id":"chosen-office-model"}]}', 200);
+      }
+      if (onProbe != null) {
+        onProbe(request);
+        return http.Response(
+          'data: {"choices":[{"delta":{"content":"OK"}}]}\n\ndata: [DONE]\n\n',
+          200,
+          headers: {'content-type': 'text/event-stream'},
+        );
       }
       throw StateError('Saving settings must not call an API.');
     });
@@ -53,7 +64,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: perantTheme(),
-        home: Scaffold(body: ProviderSettings(controller: controller)),
+        home: Scaffold(
+          body: ProviderSettings(controller: controller, onEditPersona: () {}),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -64,13 +77,25 @@ void main() {
     tester,
   ) async {
     final controller = await launch(tester);
-    final service = tester.widget<DropdownButtonFormField<String>>(
-      find.byType(DropdownButtonFormField<String>),
+    final service = find.byType(DropdownButtonFormField<String>);
+    expect(
+      tester.widget<DropdownButtonFormField<String>>(service).initialValue,
+      'custom',
     );
-    expect(service.initialValue, 'custom');
     expect(find.text('自定义兼容服务'), findsOneWidget);
+    await tester.ensureVisible(service);
+    await tester.tap(service);
+    await tester.pumpAndSettle();
+    final custom = find.text('自定义兼容服务').last;
+    await tester.ensureVisible(custom);
+    await tester.tap(custom);
+    await tester.pumpAndSettle();
+    final url = tester.widget<TextFormField>(
+      find.byKey(const ValueKey('provider-base-url')),
+    );
+    expect(url.controller!.text, controller.profile!.baseUrl.toString());
     await tester.enterText(
-      find.byType(TextFormField).first,
+      find.byKey(const ValueKey('provider-model')),
       'updated-custom-model',
     );
     await tester.ensureVisible(find.text('保存配置'));
@@ -106,24 +131,27 @@ void main() {
     tester,
   ) async {
     final c = await launch(tester, directory: true);
-    Future<void> tap(String value) async {
-      final target = find.text(value).first;
+    Future<void> tap(Finder target) async {
       await tester.ensureVisible(target);
       await tester.tap(target);
       await tester.pumpAndSettle();
     }
 
-    await tap('选择已保存的配置');
-    await tap('新增配置');
-    await tester.enterText(find.byType(TextFormField).at(1), 'new-profile-key');
-    await tap('从当前服务获取模型列表');
-    await tap('chosen-office-model');
-    await tap('保存配置');
+    final profiles = find.byTooltip('选择已保存的配置');
+    await tap(profiles);
+    await tap(find.text('新增配置').last);
+    await tester.enterText(
+      find.byKey(const ValueKey('provider-key')),
+      'new-profile-key',
+    );
+    await tap(find.text('获取模型列表'));
+    await tap(find.text('chosen-office-model'));
+    await tap(find.text('保存并启用'));
     expect(c.profile!.modelId, 'chosen-office-model');
     expect(c.state.savedProfiles.length, 2);
-    await tap('选择已保存的配置');
-    await tap('自定义服务 · custom-model');
-    await tap('保存配置');
+    await tap(profiles);
+    await tap(find.text('自定义服务 · custom-model'));
+    await tap(find.text('保存并启用'));
     expect(c.profile!.id, 'primary');
     expect(
       await c.credentials.read(c.profile!.storageKeyRef!),
@@ -131,4 +159,56 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'a custom draft exposes its endpoint and tests only the active saved model',
+    (tester) async {
+      final requests = <http.Request>[];
+      final controller = await launch(tester, onProbe: requests.add);
+      final menu = find.byTooltip('选择已保存的配置');
+      await tester.ensureVisible(menu);
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('新增配置').last);
+      await tester.pumpAndSettle();
+
+      final service = find.byType(DropdownButtonFormField<String>);
+      await tester.ensureVisible(service);
+      await tester.tap(service);
+      await tester.pumpAndSettle();
+      final custom = find.text('自定义兼容服务').last;
+      await tester.ensureVisible(custom);
+      await tester.tap(custom);
+      await tester.pumpAndSettle();
+      final endpoint = find.byKey(const ValueKey('provider-base-url'));
+      expect(tester.widget<TextFormField>(endpoint).controller!.text, isEmpty);
+      expect(find.text('兼容协议'), findsOneWidget);
+      final model = find.byKey(const ValueKey('provider-model'));
+      await tester.enterText(model, 'not-saved');
+
+      final probe = find.text('测试连接');
+      await tester.ensureVisible(probe);
+      await tester.tap(probe);
+      for (var i = 0; controller.isTesting && i < 20; i++) {
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(controller.isTesting, isFalse);
+      await tester.pumpAndSettle();
+      expect(requests.single.url.path, '/custom/v1/chat/completions');
+      expect(
+        requests.single.headers['Authorization'],
+        'Bearer test-only-custom-key',
+      );
+      expect(jsonDecode(requests.single.body)['model'], 'custom-model');
+      expect(controller.profile!.modelId, 'custom-model');
+      expect(tester.widget<TextFormField>(model).controller!.text, 'not-saved');
+      expect(find.text('连接已验证'), findsOneWidget);
+      expect(
+        find.textContaining('连接正常，已收到模型回复', findRichText: true),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

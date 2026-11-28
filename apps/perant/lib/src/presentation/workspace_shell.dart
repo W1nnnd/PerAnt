@@ -1360,31 +1360,10 @@ class _WorkspaceShellState extends State<WorkspaceShell>
           onOpenFiles: _showContainer,
         ),
         2 => _documents(),
-        3 => Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(
-                  Icons.face_outlined,
-                  color: PerantColors.accent,
-                ),
-                title: const Text('称呼与界面偏好'),
-                subtitle: Text(
-                  '${controller.state.companionName} · ${controller.state.companionTone}',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: _showPersona,
-              ),
-            ),
-            Expanded(
-              child: ProviderSettings(
-                key: ValueKey(controller.profile?.presetId),
-                controller: controller,
-              ),
-            ),
-          ],
+        3 => ProviderSettings(
+          key: ValueKey(controller.profile?.presetId),
+          controller: controller,
+          onEditPersona: _showPersona,
         ),
         _ => _tasks(),
       };
